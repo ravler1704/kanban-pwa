@@ -32,6 +32,25 @@ export function columnModel(rawSets, rawColumns, folders) {
   return { sets, columns, columnsOf, setIdOf, columnsOfFolder, foldersOf, newFolderSetId };
 }
 
+/**
+ * Columns and set id for one board. If the board's set is empty but its cards sit in another set's
+ * columns (after migration), use the set the cards actually use so the board and «Колонки…» match.
+ */
+export function resolveFolderColumns(folder, model, cardsInFolder = []) {
+  if (!folder) return { setId: model.sets[0]?.id, columns: [] };
+  let setId = model.setIdOf(folder);
+  let columns = model.columnsOf(setId);
+  if (!columns.length && cardsInFolder.length) {
+    const ids = new Set(cardsInFolder.map((c) => c.columnId));
+    const hit = model.columns.filter((c) => ids.has(c.id)).sort(byPosition);
+    if (hit.length) {
+      setId = hit[0].setId;
+      columns = model.columnsOf(setId);
+    }
+  }
+  return { setId, columns };
+}
+
 /** Column of `columns` that best matches `column` from another set: same id, same name, or the first. */
 export function matchColumn(column, columns) {
   if (!columns.length) return null;

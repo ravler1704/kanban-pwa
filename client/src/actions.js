@@ -167,7 +167,7 @@ export async function duplicateSetForFolder(folderId, fromSetId, setName) {
  * Idempotent: safe to run after every sync until `meta.columnSetsIndependent` is set.
  */
 export async function ensureIndependentColumnSets() {
-  if ((await db.meta.get('columnSetsIndependent'))?.value) return false;
+  if ((await db.meta.get('columnSetsIndependent'))?.value) return repairEmptyFolderSets();
   const folders = await liveFolderList();
   if (!folders.length) {
     await db.meta.put({ key: 'columnSetsIndependent', value: 1 });
@@ -193,6 +193,8 @@ export async function ensureIndependentColumnSets() {
       changed = true;
     }
   }
+  const repaired = await repairEmptyFolderSets();
+  if (repaired) changed = true;
   const fresh = await liveFolderList();
   const usage = new Map();
   for (const f of fresh) {
@@ -201,10 +203,31 @@ export async function ensureIndependentColumnSets() {
   }
   if (fresh.every((f) => f.columnSetId) && [...usage.values()].every((n) => n === 1)) {
     await db.meta.put({ key: 'columnSetsIndependent', value: 1 });
-  } else if (changed) {
-    requestSync();
   }
+  if (changed) requestSync();
   return changed;
+}
+
+/** Folders whose set has no columns get a copy from the set their cards use (or the default template). */
+async function repairEmptyFolderSets() {
+  const folders = await liveFolderList();
+  const model = columnModel(await db.columnSets.toArray(), await db.columns.toArray(), folders);
+  let repaired = false;
+  for (const folder of folders) {
+    const setId = folderColumnSetId(folder);
+    if (model.columnsOf(setId).length) continue;
+    const cards = await cardsIn(folder.id);
+    let fromSetId = SIMPLE_SET_ID;
+    if (cards.length) {
+      const col = model.columns.find((c) => c.id === cards[0].columnId);
+      fromSetId = col?.setId ?? SIMPLE_SET_ID;
+    }
+    if (model.columnsOf(fromSetId).length) {
+      await duplicateSetForFolder(folder.id, fromSetId, folder.name);
+      repaired = true;
+    }
+  }
+  return repaired;
 }
 
 /** Point a board at another column set; its cards remap by column name. */

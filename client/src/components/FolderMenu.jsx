@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db.js';
+import { resolveFolderColumns } from '../columnSets.js';
 import { usePointerHover } from '../pointerHover.js';
 import { createPortal } from 'react-dom';
 import { deleteFolder, folderStats, moveFolder, renameFolder, reorderFolder } from '../actions.js';
@@ -106,6 +109,11 @@ function DeleteFolderDialog({ folder, stats, folders, onClose }) {
 export function useFolderActions(folder, { folders, model, columnsSynced, writable, onAccess, accessActive, reorder = true }) {
   const [dialog, setDialog] = useState(null);
   const canShare = useCanShare();
+  const folderCards = useLiveQuery(
+    () => (folder?.id ? db.cards.where('folderId').equals(folder.id).filter((c) => !c.deleted).toArray() : []),
+    [folder?.id],
+  ) ?? [];
+  const columnSetId = folder ? resolveFolderColumns(folder, model, folderCards).setId : null;
   if (!folder) return { items: [], removeItem: null, dialogs: null };
   const siblings = childrenOf(folders, folderTree(folders).parentOf(folder));
   const index = siblings.findIndex((f) => f.id === folder.id);
@@ -139,11 +147,11 @@ export function useFolderActions(folder, { folders, model, columnsSynced, writab
   ].filter((item) => item !== false);
   const removeItem = { label: 'Удалить', icon: ICONS.trash, shortcut: 'Delete', danger: true, run: remove };
 
-  const setId = model.setIdOf(folder);
   const dialogs = dialog && createPortal(
     dialog.name === 'move' ? <MoveDialog folder={folder} folders={folders} model={model} writable={writable} onClose={close} />
       : dialog.name === 'columns' ? (
-        <ColumnsDraftDialog key={setId} model={model} setId={setId} folder={folder} folders={folders} onClose={close} />
+        <ColumnsDraftDialog key={columnSetId} model={model} setId={columnSetId} folder={folder} folders={folders}
+          onClose={close} />
       ) : dialog.name === 'settings' ? <BoardSettings folder={folder} folders={folders} onClose={close} />
         : dialog.name === 'delete' ? <DeleteFolderDialog folder={folder} stats={dialog.stats} folders={folders} onClose={close} />
           : dialog.name === 'deleteEmpty' ? (

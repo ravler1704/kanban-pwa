@@ -5,7 +5,7 @@ import { isUnread, seenStore } from './seen.js';
 import { dbName, isCurrentBoard, isOwnBoard, publicToken, switchBoard } from './board.js';
 import { useReadOnly } from './public.js';
 import { db, DEFAULT_FOLDER_ID, INBOX_ID } from './db.js';
-import { columnModel } from './columnSets.js';
+import { columnModel, resolveFolderColumns } from './columnSets.js';
 import { CARD_COLORS, folderBackground, folderDoneMarks } from './appearance.js';
 import { DoneMarks } from './doneMarks.js';
 import { useOpenSpace } from './components/Spaces.jsx';
@@ -508,9 +508,10 @@ export default function App() {
   const multiColumnSets = boardSetIds.size > 1;
   const primaryFolder = shownFolders.length === 1 ? shownFolders[0]
     : activeFolders.find((f) => f.id === target) ?? activeFolders[0];
-  const boardSetId = primaryFolder ? model.setIdOf(primaryFolder) : model.sets[0]?.id;
-  let columns = boardSetId ? model.columnsOf(boardSetId) : [];
-  if (!columns.length && model.sets[0]) columns = model.columnsOf(model.sets[0].id);
+  const primaryCards = primaryFolder ? visible.filter((c) => c.folderId === primaryFolder.id) : [];
+  const primaryResolved = primaryFolder ? resolveFolderColumns(primaryFolder, model, primaryCards) : null;
+  const boardSetId = primaryResolved?.setId ?? model.sets[0]?.id;
+  let columns = primaryResolved?.columns ?? [];
   const boardTarget = target ?? targetIn(shownUsable);
   const boardCards = visible;
   const depCardById = new Map(boardCards.map((c) => [c.id, c]));
@@ -525,13 +526,22 @@ export default function App() {
   const openColumnSettings = (folderId) => {
     const folder = tree.byId.get(folderId);
     if (!folder) return;
-    setEditingColumns({ folderId, setId: model.setIdOf(folder) });
+    const folderCards = visible.filter((c) => c.folderId === folderId);
+    const { setId } = resolveFolderColumns(folder, model, folderCards);
+    setEditingColumns({ folderId, setId });
   };
-  const columnEditFor = (folderId) => (canEditColumns && usable.some((f) => f.id === folderId) ? {
-    setId: model.setIdOf(tree.byId.get(folderId)),
-    columns: model.columnsOfFolder(folderId),
-    onSetSettings: () => openColumnSettings(folderId),
-  } : null);
+  const columnEditFor = (folderId) => {
+    if (!canEditColumns || !usable.some((f) => f.id === folderId)) return null;
+    const folder = tree.byId.get(folderId);
+    if (!folder) return null;
+    const folderCards = visible.filter((c) => c.folderId === folderId);
+    const { setId, columns: folderColumns } = resolveFolderColumns(folder, model, folderCards);
+    return {
+      setId,
+      columns: folderColumns,
+      onSetSettings: () => openColumnSettings(folderId),
+    };
+  };
   const columnEdit = !multiColumnSets && columnsFolder && canEditColumns ? columnEditFor(columnsFolder.id) : null;
 
   // What the current view does not already say about where a card belongs: the path below the folders

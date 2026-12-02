@@ -1,4 +1,5 @@
 import Column from './Column.jsx';
+import { resolveFolderColumns } from '../columnSets.js';
 import { folderPathName } from '../folders.js';
 
 /**
@@ -16,8 +17,11 @@ export default function PerFolderBoard({
   return (
     <main className="board-swimlanes">
       {folderIds.map((folderId) => {
-        const columns = model.columnsOfFolder(folderId);
         const laneCards = cards.filter((c) => c.folderId === folderId);
+        const folder = tree.byId.get(folderId);
+        const columns = folder
+          ? resolveFolderColumns(folder, model, laneCards).columns
+          : model.columnsOfFolder(folderId);
         const tracks = columns.map((c) => (collapsed.includes(c.id) ? 'var(--column-collapsed)' : 'var(--column-width)')).join(' ');
         const edit = editForFolder?.(folderId);
         return (
