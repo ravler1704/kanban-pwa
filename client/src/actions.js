@@ -5,7 +5,7 @@ import { columnModel, matchColumn } from './columnSets.js';
 import { descendants, effectiveColumnSetId, folderColumnSetId, folderTree, liveFolders } from './folders.js';
 import { authState } from './auth.js';
 import { requestSync } from './sync.js';
-import { finishBlockedMessage, moveBlockedMessage } from './dependencies.js';
+import { finishBlockedMessage, moveBlockedMessage, pendingDependencies } from './dependencies.js';
 
 const alive = (r) => !r.deleted;
 const maxPosition = (records) => records.filter(alive).reduce((max, r) => Math.max(max, r.position), 0);
@@ -630,6 +630,18 @@ export async function setCardDone(id, done) {
 export async function updateCard(id, patch, base = null) {
   await db.transaction('rw', db.cards, () => update('card', id, patch, base));
   requestSync();
+}
+
+/** Updates dependsOn; drops «done» if the card now waits on open dependencies. */
+export async function setCardDependsOn(id, dependsOn) {
+  const card = await db.cards.get(id);
+  if (!card) return;
+  const patch = { dependsOn };
+  if (card.done) {
+    const { cardById } = await dependencyMaps(card);
+    if (pendingDependencies({ ...card, dependsOn }, cardById).length > 0) patch.done = false;
+  }
+  return updateCard(id, patch);
 }
 
 /** Moves the cards to the archive, from where they may be restored. */

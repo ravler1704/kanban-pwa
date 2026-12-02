@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { updateCard } from '../actions.js';
+import { setCardDependsOn } from '../actions.js';
 import { withoutLinks } from '../links.js';
 import {
   canAddDependency, dependsOnOf, dependencyTitle, pendingDependencies,
@@ -30,10 +30,10 @@ export default function CardDependencies({ card, cards, readOnly, onOpen, onColl
 
   const add = (depId) => {
     if (!canAddDependency(card.id, depId, cardById)) return;
-    updateCard(card.id, { dependsOn: [...ids, depId] });
+    setCardDependsOn(card.id, [...ids, depId]);
     setQuery('');
   };
-  const remove = (depId) => updateCard(card.id, { dependsOn: ids.filter((id) => id !== depId) });
+  const remove = (depId) => setCardDependsOn(card.id, ids.filter((id) => id !== depId));
 
   const choices = cards
     .filter((c) => c.id !== card.id && !c.deleted && !c.purged && !ids.includes(c.id))
