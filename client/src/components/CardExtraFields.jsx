@@ -111,7 +111,7 @@ export default function CardExtraFields({
                 type="button"
                 role="tab"
                 aria-selected={on}
-                className={`select folder-field card-section-btn${on ? ' card-section-on' : ''}`}
+                className={`folder-field card-section-btn${on ? ' card-section-on' : ''}`}
                 onClick={() => setTab(t.id)}
               >
                 <span className="picker-label">{t.label}</span>
