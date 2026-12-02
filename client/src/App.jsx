@@ -578,10 +578,7 @@ export default function App() {
       return n > 0 && (n < inside.length || !checkedIds.includes(f.id));
     })
     .map((f) => f.id);
-  const toggleSubtree = (id) => {
-    const on = !checkedIds.includes(id) || partial.includes(id);
-    saveChecked(on ? [...new Set([...checkedIds, id])] : checkedIds.filter((x) => x !== id));
-  };
+  const resetNested = (id) => descendants(folders, id).map((f) => f.id);
   // «Дела, Работа · кроме Фильмы»: the checked folders and the unchecked ones right inside checked ones.
   const titleBoards = topFolderIds(checkedIds, folders).map((id) => tree.byId.get(id)).filter(Boolean);
   const excludedNames = folders
@@ -593,7 +590,15 @@ export default function App() {
   const setUnchecked = (off) => select(off.filter((id) => liveFolderIdSet.has(id)));
   const toggleFolderOnly = (id, on) => {
     const off = unchecked.filter((x) => liveFolderIdSet.has(x));
-    setUnchecked(on ? off.filter((x) => x !== id) : [...new Set([...off, id])]);
+    const nested = resetNested(id);
+    // Parent toggle resets nested boards to default (hidden until «Показывать вложенные» or picked one by one).
+    setUnchecked(on
+      ? [...new Set([...off.filter((x) => x !== id), ...nested])]
+      : [...new Set([...off, id, ...nested])]);
+  };
+  const toggleSubtree = (id) => {
+    const on = !checkedIds.includes(id) || partial.includes(id);
+    toggleFolderOnly(id, on);
   };
   const toggleFolderShown = toggleFolderOnly;
   const toggleDescendantsShown = (id, on) => {

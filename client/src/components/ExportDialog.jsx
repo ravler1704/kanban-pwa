@@ -56,8 +56,14 @@ export default function ExportDialog({ folders, current, checkedIds, inbox, onCl
 
   const toggle = (id, on) => setPicked((set) => {
     const next = new Set(set);
-    if (on) next.add(id);
-    else next.delete(id);
+    const nested = descendants(folders, id).map((f) => f.id);
+    if (on) {
+      next.add(id);
+      for (const x of nested) next.delete(x);
+    } else {
+      next.delete(id);
+      for (const x of nested) next.delete(x);
+    }
     return next;
   });
   const partial = (id) => {
