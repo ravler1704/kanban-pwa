@@ -208,7 +208,7 @@ export default function ReminderField({ value, onChange, onCollapse, inTabs = fa
   };
   return (
     <div className="field">
-      {!inTabs && <span className="field-label">{value.length > 1 ? 'Напоминания' : 'Напоминание'}</span>}
+      <span className="field-label">{value.length > 1 ? 'Напоминания' : 'Напоминание'}</span>
       <ul className="reminder-list">
         {value.map((r, i) => (
           <li key={`${r.at}-${r.repeat}-${i}`} className="reminder-input">

@@ -25,12 +25,12 @@ export default function DescriptionField({ value, onChange, onCollapse, rows = 6
     <div className="description-field">
       {preview ? (
         <div className="field description-preview">
-          {!inTabs && <span className="field-label">Описание</span>}
+          <span className="field-label">Описание</span>
           <Markdown text={value} />
         </div>
       ) : (
         <label className="field">
-          {!inTabs && <span className="field-label">Описание</span>}
+          <span className="field-label">Описание</span>
           <textarea
             ref={input}
             value={value}

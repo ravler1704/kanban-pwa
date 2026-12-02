@@ -78,7 +78,7 @@ export default function DeadlineField({ value, onChange, onCollapse, inTabs = fa
   };
   return (
     <div className="field">
-      {!inTabs && <span className="field-label">Дедлайн</span>}
+      <span className="field-label">Дедлайн</span>
       <div className="reminder-input">
         <button type="button" aria-haspopup="dialog" disabled={readOnly} onClick={() => setOpen(true)}
           className={`select reminder-value deadline-value${value != null && value < now.getTime() ? ' reminder-past' : ''}`}>
