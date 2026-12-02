@@ -93,7 +93,7 @@ export function SwitchRow({ label, meta, on, onChange, strong = false, disabled 
   );
 }
 
-/** A folder with subfolders: the line opens it, its own switch shows or hides it with everything inside. */
+/** A folder with subfolders: the line opens it; the switch shows or hides that folder only (not nested by default). */
 export function GroupRow({ label, meta, on, onChange, onOpen, switchLabel = `Показывать «${label}»`, disabled = false }) {
   return (
     <li className="fp-row">
@@ -123,7 +123,7 @@ export function names(list) {
 /**
  * Which folders the board shows, like the iOS settings: one level per screen; a folder with subfolders
  * opens (its state on the right), one without them is a switch; inside a folder the first switch shows or
- * hides it with everything inside. Changes apply at once. `filter` is { selected, onSetFolder(id, on),
+ * hides that board only; nested boards are turned on separately. Changes apply at once. `filter` is { selected, onSetFolder(id, on),
  * onSetFolderOnly(id, on), onSetDescendants(id, on), onSetAll(on) }; inside a folder the first two toggles
  * are split so the parent board and everything nested can be shown or hidden separately.
  */

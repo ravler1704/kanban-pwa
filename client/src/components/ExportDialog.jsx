@@ -54,13 +54,10 @@ export default function ExportDialog({ folders, current, checkedIds, inbox, onCl
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const subtree = (id) => [id, ...descendants(folders, id).map((f) => f.id)];
   const toggle = (id, on) => setPicked((set) => {
     const next = new Set(set);
-    for (const x of subtree(id)) {
-      if (on) next.add(x);
-      else next.delete(x);
-    }
+    if (on) next.add(id);
+    else next.delete(id);
     return next;
   });
   const partial = (id) => {

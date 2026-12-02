@@ -570,9 +570,7 @@ export default function App() {
   const everyBoardShown = checkedIds.length === folders.length;
   const allChecked = everyBoardShown && folders.length > 1;
   const swimlane = swimlaneSaved ?? (allChecked ? 'folder' : 'none');
-  // A folder is checked or unchecked together with everything inside it; then folders inside can be
-  // unchecked one by one.
-  const subtree = (id) => [id, ...descendants(folders, id).map((f) => f.id)];
+  // A parent folder can be shown without its nested boards; «Показывать вложенные» turns children on.
   const partial = folders
     .filter((f) => {
       const inside = descendants(folders, f.id);
@@ -581,9 +579,8 @@ export default function App() {
     })
     .map((f) => f.id);
   const toggleSubtree = (id) => {
-    const ids = subtree(id);
     const on = !checkedIds.includes(id) || partial.includes(id);
-    saveChecked(on ? [...new Set([...checkedIds, ...ids])] : checkedIds.filter((x) => !ids.includes(x)));
+    saveChecked(on ? [...new Set([...checkedIds, id])] : checkedIds.filter((x) => x !== id));
   };
   // «Дела, Работа · кроме Фильмы»: the checked folders and the unchecked ones right inside checked ones.
   const titleBoards = topFolderIds(checkedIds, folders).map((id) => tree.byId.get(id)).filter(Boolean);
@@ -594,15 +591,11 @@ export default function App() {
   const filterSummary = () => titleBoards.map((f) => f.name).join(', ') + excludedSuffix;
   const liveFolderIdSet = new Set(folders.map((f) => f.id));
   const setUnchecked = (off) => select(off.filter((id) => liveFolderIdSet.has(id)));
-  const toggleFolderShown = (id, on) => {
-    const ids = subtree(id);
-    const off = unchecked.filter((x) => liveFolderIdSet.has(x));
-    setUnchecked(on ? off.filter((x) => !ids.includes(x)) : [...new Set([...off, ...ids])]);
-  };
   const toggleFolderOnly = (id, on) => {
     const off = unchecked.filter((x) => liveFolderIdSet.has(x));
     setUnchecked(on ? off.filter((x) => x !== id) : [...new Set([...off, id])]);
   };
+  const toggleFolderShown = toggleFolderOnly;
   const toggleDescendantsShown = (id, on) => {
     const ids = descendants(folders, id).map((f) => f.id);
     if (!ids.length) return;
