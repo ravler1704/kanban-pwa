@@ -59,7 +59,7 @@ export default function CardDependencies({ card, cards, readOnly, onOpen, onColl
         <>
           {ids.length === 0 && (
             <p className="muted dependency-empty">
-              Укажите карточки, которые нужно сделать раньше. Пока они не выполнены, эту нельзя начать, завершить или отметить сделанной.
+              Укажите карточки, которые нужно сделать раньше. Пока они не выполнены, задачу можно переносить по колонкам, но нельзя отметить выполненной.
             </p>
           )}
           {ids.length > 0 ? (
@@ -87,7 +87,7 @@ export default function CardDependencies({ card, cards, readOnly, onOpen, onColl
           ) : null}
           {pending.length > 0 && (
             <p className="notice dependency-hint">
-              Пока не выполнены зависимости, задачу нельзя перенести из первой колонки, в последнюю или отметить выполненной.
+              Пока не выполнены зависимости, задачу нельзя отметить выполненной.
             </p>
           )}
           {!readOnly && (

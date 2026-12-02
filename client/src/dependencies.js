@@ -9,11 +9,6 @@ export function dependsOnOf(card) {
   return Array.isArray(raw) ? raw.filter((id) => typeof id === 'string' && id) : [];
 }
 
-export function columnIndex(columns, columnId) {
-  const i = columns.findIndex((c) => c.id === columnId);
-  return i < 0 ? 0 : i;
-}
-
 /** Dependencies that are not done yet (missing or archived cards are ignored). */
 export function pendingDependencies(card, cardById) {
   const ids = dependsOnOf(card);
@@ -44,30 +39,8 @@ export function blockersMessage(card, cardById) {
   return `${titles.slice(0, -1).join(', ')} и ${titles.at(-1)}`;
 }
 
-function moveKind(fromIndex, toIndex, columnCount) {
-  const last = columnCount - 1;
-  const starting = fromIndex === 0 && toIndex > 0;
-  const finishing = last > 0 && toIndex === last && toIndex !== fromIndex;
-  return { starting, finishing };
-}
-
-/**
- * Whether the move should be blocked (start from first column or move into the last one).
- * Returns a Russian message or null.
- */
-export function moveBlockedMessage(card, fromColumnId, toColumnId, columns, cardById) {
-  if (!card || card.folderId === INBOX_ID || fromColumnId === toColumnId) return null;
-  if (!columns?.length) return null;
-  const msg = blockersMessage(card, cardById);
-  if (!msg) return null;
-  const from = columnIndex(columns, fromColumnId);
-  const to = columnIndex(columns, toColumnId);
-  const { starting, finishing } = moveKind(from, to, columns.length);
-  if (starting && finishing) {
-    return `Нельзя начать или завершить задачу: сначала выполните ${msg}.`;
-  }
-  if (starting) return `Нельзя начать задачу: сначала выполните ${msg}.`;
-  if (finishing) return `Нельзя завершить задачу: сначала выполните ${msg}.`;
+/** Column moves are allowed while dependencies are open; only «done» stays blocked. */
+export function moveBlockedMessage() {
   return null;
 }
 
