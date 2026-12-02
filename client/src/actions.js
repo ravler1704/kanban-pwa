@@ -103,6 +103,17 @@ export async function createColumnSetFromTemplate(name, payload) {
   return id;
 }
 
+/** New column set without columns (for a board built from scratch in «Колонки…»). */
+export async function createEmptyColumnSet(name) {
+  let id;
+  await db.transaction('rw', db.columnSets, async () => {
+    const set = await insert('columnSet', { name, position: maxPosition(await db.columnSets.toArray()) + 1 });
+    id = set.id;
+  });
+  requestSync();
+  return id;
+}
+
 /** New set with a copy of the columns of `copyFromSetId`. Returns the new set id. */
 export async function createColumnSet(name, copyFromSetId) {
   let id;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createFolder } from '../actions.js';
+import { createEmptyColumnSet, createFolder } from '../actions.js';
 import Modal from './Modal.jsx';
 import TemplatePreview from './TemplatePreview.jsx';
 import { createBoardFromTemplate } from '../templateApply.js';
@@ -23,7 +23,7 @@ export default function NewBoardDialog({
 }) {
   const [name, setName] = useState('');
   const [templates, setTemplates] = useState([]);
-  const [pickedId, setPickedId] = useState('__standard__');
+  const [pickedId, setPickedId] = useState('__empty__');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -38,9 +38,9 @@ export default function NewBoardDialog({
     return () => { cancel = true; };
   }, []);
 
-  const picked = pickedId === '__standard__'
-    ? null
-    : templates.find((t) => t.id === pickedId) ?? null;
+  const picked = pickedId !== '__standard__' && pickedId !== '__empty__'
+    ? templates.find((t) => t.id === pickedId) ?? null
+    : null;
 
   async function submit(e) {
     e.preventDefault();
@@ -50,7 +50,10 @@ export default function NewBoardDialog({
     setError(null);
     try {
       let folderId;
-      if (picked) {
+      if (pickedId === '__empty__') {
+        const setId = await createEmptyColumnSet(boardName);
+        folderId = await createFolder(boardName, { parentId, columnSetId: setId });
+      } else if (picked) {
         ({ folderId } = await createBoardFromTemplate(picked.payload, { boardName, parentId }));
         noteTemplateUse(picked.id).catch(() => {});
       } else {
@@ -84,6 +87,16 @@ export default function NewBoardDialog({
             Так будет выглядеть доска — фон, цвета колонок и заголовки.
           </p>
           <div className="template-pick-grid" role="listbox" aria-label="Шаблоны досок">
+          <button
+            type="button"
+            role="option"
+            aria-selected={pickedId === '__empty__'}
+            className={`template-pick-card${pickedId === '__empty__' ? ' template-pick-on' : ''}`}
+            onClick={() => setPickedId('__empty__')}
+          >
+            <TemplatePreview columns={[]} />
+            <span className="template-pick-label">Без колонок</span>
+          </button>
           <button
             type="button"
             role="option"
