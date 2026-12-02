@@ -635,18 +635,19 @@ async function propagateClearDoneFrom(blockerId) {
   }
 }
 
-/** Marks the card complete (as Trello's) or not. */
-export async function setCardDone(id, done) {
-  if (done) {
-    const card = await db.cards.get(id);
-    if (card) {
-      const { columns, cardById } = await dependencyMaps(card);
-      const msg = finishBlockedMessage(card, columns, cardById) ?? finishBlockedByChecklist(card);
-      if (msg) {
-        alert(msg);
-        return;
-      }
-    }
+/** Why «done» is blocked, or null. */
+export async function doneBlockReason(id) {
+  const card = await db.cards.get(id);
+  if (!card) return null;
+  const { columns, cardById } = await dependencyMaps(card);
+  return finishBlockedMessage(card, columns, cardById) ?? finishBlockedByChecklist(card);
+}
+
+/** Marks the card complete (as Trello's) or not. `force` skips open dependencies and checklist. */
+export async function setCardDone(id, done, { force = false } = {}) {
+  if (done && !force) {
+    const msg = await doneBlockReason(id);
+    if (msg) return { blocked: true, message: msg };
   }
   await db.transaction('rw', db.cards, async () => {
     await update('card', id, { done });

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DoneMarks } from '../doneMarks.js';
 import { setCardChecklist } from '../actions.js';
-import { markDone } from './UndoToast.jsx';
+import { markDoneWithConfirm } from './UndoToast.jsx';
 import { cardColor } from '../appearance.js';
 import { usePointerHover } from '../pointerHover.js';
 import { uploadStore } from '../files.js';
@@ -140,7 +140,7 @@ export function DoneButton({ card, readOnly, className = '' }) {
       onClick={(e) => {
         e.stopPropagation();
         setPopping(!done);
-        markDone(card, !done);
+        markDoneWithConfirm(card);
       }}>
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <circle className="done-ring" cx="8" cy="8" r="6.75" />

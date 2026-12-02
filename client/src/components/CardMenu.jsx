@@ -7,7 +7,7 @@ import { INBOX_ID } from '../db.js';
 import { cardColorItems } from '../appearance.js';
 import { ICONS } from '../menuIcons.js';
 import ContextMenu, { useHoverShortcuts, useMenuButton } from './ContextMenu.jsx';
-import { archiveWithUndo, markDone } from './UndoToast.jsx';
+import { archiveWithUndo, markDone, markDoneWithConfirm } from './UndoToast.jsx';
 
 /** A link that opens the card (on its board) for anyone with access to it. */
 function cardLink(id) {
@@ -55,7 +55,8 @@ export default function CardMenu({ card, prevColumn, nextColumn, readOnly, onOpe
     { label: 'Открыть', icon: ICONS.open, run: onOpen },
     editable && doneMarks && {
       label: card.done ? 'Снять отметку «Выполнена»' : 'Отметить выполненной', icon: ICONS.done, shortcut: 'KeyX',
-      active: Boolean(card.done), run: () => markDone(card, !card.done),
+      active: Boolean(card.done),
+      run: () => (card.done ? markDone(card, false) : markDoneWithConfirm(card)),
     },
     null,
     editable && prevColumn && {

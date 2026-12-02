@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { archiveCards, restoreCards, setCardDone } from '../actions.js';
+import { archiveCards, doneBlockReason, restoreCards, setCardDone } from '../actions.js';
 import { db, INBOX_ID } from '../db.js';
 
 const SHOW_MS = 7000;
@@ -34,8 +34,8 @@ export async function archiveWithUndo(ids) {
  * Marks the card done or not; a card of «Входящие» marked done is archived right after, with the undo note
  * (which brings it back still done).
  */
-export async function markDone(card, done) {
-  await setCardDone(card.id, done);
+export async function markDone(card, done, { force = false } = {}) {
+  await setCardDone(card.id, done, { force });
   if (!done || card.folderId !== INBOX_ID) return;
   setTimeout(async () => {
     const now = await db.cards.get(card.id);
@@ -43,6 +43,17 @@ export async function markDone(card, done) {
     await archiveCards([card.id]);
     showUndo('Выполнена и архивирована', () => restoreCards([card.id]));
   }, DONE_ARCHIVE_MS);
+}
+
+/** Marks done, or asks to force when dependencies or checklist are still open. */
+export async function markDoneWithConfirm(card) {
+  if (card.done) return markDone(card, false);
+  const msg = await doneBlockReason(card.id);
+  if (msg) {
+    if (!window.confirm(`${msg}\n\nВсё равно отметить выполненной?`)) return;
+    return markDone(card, true, { force: true });
+  }
+  return markDone(card, true);
 }
 
 export default function UndoToast() {
