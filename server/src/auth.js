@@ -325,6 +325,22 @@ async function verifyEmail(req) {
 
 // --- Sign-in and linking ---
 
+function mintSessionToken(session) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const now = Date.now();
+  createSession({
+    tokenHash: hash(token),
+    userId: session.user_id,
+    provider: session.provider,
+    email: session.email ?? '',
+    name: session.name ?? null,
+    picture: session.picture ?? null,
+    createdAt: now,
+    expiresAt: session.expires_at,
+  });
+  return token;
+}
+
 function startSession(req, res, userId, identity) {
   const token = crypto.randomBytes(32).toString('base64url');
   const now = Date.now();
@@ -702,6 +718,14 @@ export function registerAuthRoutes(app) {
     if (token) deleteSession(hash(token));
     res.clearCookie(COOKIE, cookieOptions(req));
     res.json({ ok: true });
+  });
+
+  /** Token to store on the device for quick switch while the cookie session is active. */
+  app.post('/api/auth/device-token', (req, res) => {
+    if (!authEnabled) return res.status(404).json({ error: 'auth disabled' });
+    const session = currentSession(req);
+    if (!session) return res.status(401).json({ error: 'unauthorized' });
+    res.json({ user: publicUser(session), sessionToken: mintSessionToken(session) });
   });
 
   /** Restores a session saved on this device (quick account switch). */

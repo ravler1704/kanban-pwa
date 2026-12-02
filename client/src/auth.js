@@ -43,6 +43,18 @@ export const savedAccounts = {
   get: () => accountsSnapshot,
 };
 
+async function ensureDeviceToken(user) {
+  if (!user?.id || accountsSnapshot.some((a) => a.id === user.id && a.token)) return;
+  try {
+    const res = await fetch('/api/auth/device-token', { method: 'POST', credentials: 'include' });
+    if (res.status !== 200) return;
+    const body = await res.json().catch(() => ({}));
+    rememberAccount(body.user ?? user, body.sessionToken);
+  } catch {
+    // offline
+  }
+}
+
 function rememberAccount(user, token) {
   if (!user?.id) return;
   const profile = {
@@ -166,6 +178,7 @@ export async function checkAuth() {
       const { user } = me.body;
       setState({ status: 'signedIn', user });
       touchSavedAccount(user);
+      await ensureDeviceToken(user);
       if (currentBoard && ![...(user.boards ?? []), ...(user.spaces ?? [])].some((b) => b.id === currentBoard)) {
         // Signed in as the board's owner, no longer invited to it, or the space was deleted.
         if (currentBoard === user.id) switchBoard(null);
@@ -235,6 +248,7 @@ async function signIn(provider, payload) {
   const res = await postAuth(provider, payload);
   if (res.status !== 200) throw authError(res, 'войти');
   rememberAccount(res.body.user, res.body.sessionToken);
+  if (!res.body.sessionToken) await ensureDeviceToken(res.body.user);
   setState({ status: 'signedIn', user: res.body.user, notice: null });
   resume();
   refreshPush();

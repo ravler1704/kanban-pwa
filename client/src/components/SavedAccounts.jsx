@@ -33,8 +33,10 @@ export default function SavedAccounts({ excludeCurrent = false, onSwitch, onErro
       </p>
       {list.map((a) => (
         <div key={a.id} className="manage-row account-row saved-account-row">
-          <button type="button" className="saved-account-btn" disabled={disabled || !a.token}
-            title={a.token ? label(a) : 'Войдите снова — сессия на этом устройстве закончилась'}
+          <button type="button"
+            className={`saved-account-btn${a.token ? '' : ' saved-account-btn-stale'}`}
+            disabled={disabled}
+            title={a.token ? label(a) : 'Нет сохранённой сессии — после входа здесь снова будет быстрый вход'}
             onClick={() => pick(a)}>
             <Avatar user={a} size={32} />
             <span className="saved-account-text">
