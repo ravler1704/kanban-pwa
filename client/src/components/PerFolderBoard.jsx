@@ -1,4 +1,5 @@
 import Column from './Column.jsx';
+import AddFirstColumn from './AddFirstColumn.jsx';
 import { resolveFolderColumns } from '../columnSets.js';
 import { folderPathName } from '../folders.js';
 
@@ -24,14 +25,24 @@ export default function PerFolderBoard({
           : model.columnsOfFolder(folderId);
         const tracks = columns.map((c) => (collapsed.includes(c.id) ? 'var(--column-collapsed)' : 'var(--column-width)')).join(' ');
         const edit = editForFolder?.(folderId);
+        const setId = edit?.setId ?? (folder ? resolveFolderColumns(folder, model, laneCards).setId : null);
         return (
           <section key={folderId} className="swimlane-row">
             <header className="swimlane-label" title={nameOf(folderId)}>
               <span className="swimlane-name">{nameOf(folderId)}</span>
               <span className="count">{laneCards.length} {laneCards.length === 1 ? 'карточка' : laneCards.length >= 2 && laneCards.length <= 4 ? 'карточки' : 'карточек'}</span>
             </header>
-            <div className="swimlane-cols board" style={{ '--tracks': tracks }}>
-              {columns.map((col, colIndex) => (
+            <div className={`swimlane-cols board${columns.length === 0 ? ' board-empty' : ''}`}
+              style={columns.length ? { '--tracks': tracks } : undefined}>
+              {!columns.length ? (
+                setId && edit ? (
+                  <AddFirstColumn
+                    setId={setId}
+                    onOpenColumns={edit.onSetSettings}
+                    className="board-add-column--lane"
+                  />
+                ) : <p className="muted">На доске нет колонок.</p>
+              ) : columns.map((col, colIndex) => (
                 <Column
                   key={`${folderId}:${col.id}`}
                   {...baseColumnProps}

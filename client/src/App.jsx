@@ -37,6 +37,7 @@ import ListView from './components/ListView.jsx';
 import MetricsView from './components/MetricsView.jsx';
 import SwimlaneBoard from './components/SwimlaneBoard.jsx';
 import PerFolderBoard from './components/PerFolderBoard.jsx';
+import AddFirstColumn from './components/AddFirstColumn.jsx';
 import { personLabel, personOf } from './components/CardPeople.jsx';
 import { SWIMLANE_ICON, SWIMLANE_MODES, savedSwimlaneMode, setSwimlaneMode } from './swimlanes.js';
 import ChatDialog from './components/ChatDialog.jsx';
@@ -529,7 +530,7 @@ export default function App() {
     .filter((id) => activeFolders.some((f) => f.id === id));
   // The board's background is that board's (or its parent's); «Входящие» beside it keeps its own look.
   const background = view === 'board' && !searching && columnsFolder ? folderBackground(columnsFolder, folders) : null;
-  const canEditColumns = isOwnBoard && !readOnly && data.columns.length > 0;
+  const canEditColumns = isOwnBoard && !readOnly;
   const openColumnSettings = (folderId) => {
     const folder = tree.byId.get(folderId);
     if (!folder) return;
@@ -783,6 +784,17 @@ export default function App() {
                     return f ? folderPathName(f, folders) : id;
                   }}
                 />
+              ) : view === 'board' && !columns.length && !multiColumnSets ? (
+                readOnly || !columnSourceFolder || !primaryResolved ? (
+                  <p className="empty">На доске пока нет колонок.</p>
+                ) : (
+                  <main className="board board-empty">
+                    <AddFirstColumn
+                      setId={primaryResolved.setId}
+                      onOpenColumns={() => openColumnSettings(columnSourceFolder.id)}
+                    />
+                  </main>
+                )
               ) : multiColumnSets ? (
                 <PerFolderBoard
                   folderIds={perFolderOrder}
