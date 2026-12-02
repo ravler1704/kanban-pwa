@@ -175,6 +175,7 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
           main={(
             <div className="card-main-fields">
               <TitleField value={title} onChange={setTitle} />
+              <DescriptionField value={description} onChange={setDescription} inTabs rows={6} />
               {folderId !== INBOX_ID && (
                 <label className="field">
                   <span className="field-label">Статус</span>
@@ -183,7 +184,6 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
                   </select>
                 </label>
               )}
-              <DescriptionField value={description} onChange={setDescription} inTabs rows={6} />
               {inbox ? (
                 <FolderSelect folders={folders} value={folderId === INBOX_ID ? '' : folderId} topLabel="Входящие"
                   onChange={(next) => changeFolder(next || INBOX_ID)} />
