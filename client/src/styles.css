@@ -885,7 +885,6 @@ main.board.board-empty,
 }
 .swimlane-cols.board.board-empty { min-height: 0; height: auto; }
 
-.board-columns-fixed { --column-width: 280px; }
 .board {
   flex: 1;
   min-height: 0;
@@ -899,6 +898,7 @@ main.board.board-empty,
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
   overflow-x: auto;
 }
+.board.board-columns-fixed { --column-width: 280px; }
 
 /* A board's background, a little darkened so light text over it reads in both themes. */
 .app-main.has-bg { background: linear-gradient(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.18)), var(--board-bg); }
@@ -2247,7 +2247,7 @@ a.btn { display: inline-block; text-decoration: none; }
   .cal-agenda { display: flex; flex-direction: column; gap: 0.5rem; }
   .cal-header { justify-content: space-between; }
   .cal-title { min-width: 0; flex: 1; }
-  .board-columns-fixed {
+  .board.board-columns-fixed {
     --column-width: min(85vw, 340px);
   }
   .board {
