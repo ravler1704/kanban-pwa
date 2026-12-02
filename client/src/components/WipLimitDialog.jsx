@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Modal from './Modal.jsx';
 
 /** Set or clear the column's WIP limit. */
-export default function WipLimitDialog({ column, edit, onSave, onClose }) {
+export default function WipLimitDialog({ column, onSave, onClose }) {
   const [draft, setDraft] = useState(column.wipLimit != null ? String(column.wipLimit) : '');
   const save = (e) => {
     e.preventDefault();
@@ -24,11 +24,6 @@ export default function WipLimitDialog({ column, edit, onSave, onClose }) {
           <input className="manage-input" type="number" min={1} max={999} step={1} value={draft}
             placeholder="Без лимита" onChange={(e) => setDraft(e.target.value)} />
         </label>
-        {edit?.boards?.length > 1 && (
-          <p className="muted account-hint">
-            Набор «{edit.setName}» используют доски: {edit.boards.map((b) => `«${b}»`).join(', ')}.
-          </p>
-        )}
         <div className="actions">
           {column.wipLimit != null && (
             <button type="button" className="btn btn-danger" onClick={() => { onSave(null); onClose(); }}>

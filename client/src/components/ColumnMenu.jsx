@@ -8,19 +8,7 @@ import { ICONS } from '../menuIcons.js';
 import ContextMenu, { useHoverShortcuts, useMenuButton } from './ContextMenu.jsx';
 import Modal from './Modal.jsx';
 
-const quoted = (names) => names.map((n) => `«${n}»`).join(', ');
-
-/** Which boards a change of the set's columns reaches, when that is more than the board in view. */
-function SetNote({ edit }) {
-  if (edit.boards.length < 2) return null;
-  return (
-    <p className="muted account-hint">
-      Набор «{edit.setName}» используют доски: {quoted(edit.boards)}. Изменение применится ко всем.
-    </p>
-  );
-}
-
-function NameDialog({ title, value, submitLabel, edit, onSave, onClose }) {
+function NameDialog({ title, value, submitLabel, onSave, onClose }) {
   const [name, setName] = useState(value);
 
   async function submit(e) {
@@ -37,7 +25,6 @@ function NameDialog({ title, value, submitLabel, edit, onSave, onClose }) {
           <span className="field-label">Название колонки</span>
           <input className="manage-input" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         </label>
-        <SetNote edit={edit} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose}>Отмена</button>
           <button type="submit" className="btn btn-primary" disabled={!name.trim()}>{submitLabel}</button>
@@ -48,7 +35,7 @@ function NameDialog({ title, value, submitLabel, edit, onSave, onClose }) {
 }
 
 /** Deleting a column that still has cards: they move to the chosen column. */
-function DeleteColumnDialog({ column, count, columns, edit, onClose }) {
+function DeleteColumnDialog({ column, count, columns, onClose }) {
   const others = columns.filter((c) => c.id !== column.id);
   const [targetId, setTargetId] = useState(others[0].id);
 
@@ -68,7 +55,6 @@ function DeleteColumnDialog({ column, count, columns, edit, onClose }) {
             {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <SetNote edit={edit} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose}>Отмена</button>
           <button type="submit" className="btn btn-danger">Перенести и удалить</button>
@@ -88,8 +74,8 @@ function MoreIcon() {
 
 /**
  * The «⋯» menu of a board column: moving all its cards (`moveAll(column)` to `prevColumn` / `nextColumn`,
- * null when it has none to move), archiving them (`archiveAll()`, null with none, absent when read-only) and, with `edit` ({ setId, setName, columns, boards: [name], onSetSettings }:
- * the set the column belongs to, its columns in order and the boards using it), changing the columns.
+ * null when it has none to move), archiving them (`archiveAll()`, null with none, absent when read-only) and, with `edit` ({ setId, columns, onSetSettings }),
+ * changing the columns of this board.
  * A right click on `hoverRef` (the column, apart from its cards) opens it too; the shortcuts also work
  * with the pointer over it. A `collapsed` column has no «⋯» button, only the right click.
  */
@@ -106,8 +92,7 @@ export default function ColumnMenu({
   async function remove() {
     const count = await countColumnCards(column.id);
     if (count > 0) return setDialog({ kind: 'delete', count });
-    const note = edit.boards.length > 1 ? ` Колонка пропадёт у досок: ${quoted(edit.boards)}.` : '';
-    if (confirm(`Удалить колонку «${column.name}»?${note}`)) await deleteColumn(column.id, null);
+    if (confirm(`Удалить колонку «${column.name}»?`)) await deleteColumn(column.id, null);
     return null;
   }
 
@@ -188,14 +173,14 @@ export default function ColumnMenu({
       </button>}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={items} onClose={closeMenu} />}
       {dialog?.kind === 'add' && (
-        <NameDialog title="Новая колонка" value="" submitLabel="Добавить" edit={edit}
+        <NameDialog title="Новая колонка" value="" submitLabel="Добавить"
           onSave={(name) => insertColumn(edit.setId, name, dialog.at)} onClose={closeDialog} />
       )}
       {dialog?.kind === 'delete' && (
-        <DeleteColumnDialog column={column} count={dialog.count} columns={columns} edit={edit} onClose={closeDialog} />
+        <DeleteColumnDialog column={column} count={dialog.count} columns={columns} onClose={closeDialog} />
       )}
       {dialog?.kind === 'wip' && edit && (
-        <WipLimitDialog column={column} edit={edit} onSave={(limit) => setColumnWipLimit(column.id, limit)}
+        <WipLimitDialog column={column} onSave={(limit) => setColumnWipLimit(column.id, limit)}
           onClose={closeDialog} />
       )}
     </>
