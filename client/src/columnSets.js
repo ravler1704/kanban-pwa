@@ -38,17 +38,25 @@ export function columnModel(rawSets, rawColumns, folders) {
  */
 export function resolveFolderColumns(folder, model, cardsInFolder = []) {
   if (!folder) return { setId: model.sets[0]?.id, columns: [] };
-  let setId = model.setIdOf(folder);
+  const setId = model.setIdOf(folder);
   let columns = model.columnsOf(setId);
-  if (!columns.length && cardsInFolder.length) {
+  if (columns.length) return { setId, columns };
+  if (cardsInFolder.length) {
     const ids = new Set(cardsInFolder.map((c) => c.columnId));
     const hit = model.columns.filter((c) => ids.has(c.id)).sort(byPosition);
     if (hit.length) {
-      setId = hit[0].setId;
-      columns = model.columnsOf(setId);
+      const fromSet = hit[0].setId;
+      return { setId: fromSet, columns: model.columnsOf(fromSet) };
     }
   }
   return { setId, columns };
+}
+
+/** Columns the menu treats as one set with `column` (includes the column even if the list was stale). */
+export function columnsForColumnMenu(column, edit) {
+  const list = edit?.columns ?? [];
+  if (list.some((c) => c.id === column.id)) return list;
+  return [...list, column].sort(byPosition);
 }
 
 /** Column of `columns` that best matches `column` from another set: same id, same name, or the first. */

@@ -7,6 +7,7 @@ import { columnColorItems } from '../appearance.js';
 import { ICONS } from '../menuIcons.js';
 import ContextMenu, { useHoverShortcuts, useMenuButton } from './ContextMenu.jsx';
 import Modal from './Modal.jsx';
+import { columnsForColumnMenu } from '../columnSets.js';
 
 function NameDialog({ title, value, submitLabel, onSave, onClose }) {
   const [name, setName] = useState(value);
@@ -96,10 +97,10 @@ export default function ColumnMenu({
   const [menu, setMenu, closeMenu, menuButton] = useMenuButton(280);
   const [dialog, setDialog] = useState(null);
   const closeDialog = () => setDialog(null);
-  const columns = edit?.columns ?? [];
+  const columns = columnsForColumnMenu(column, edit);
   const index = columns.findIndex((c) => c.id === column.id);
-  const inSet = index >= 0;
-  const sole = !inSet || columns.length <= 1;
+  const sole = columns.length <= 1;
+  const editSetId = edit?.setId ?? column.setId;
 
   async function remove() {
     const count = await countColumnCards(column.id);
@@ -193,7 +194,7 @@ export default function ColumnMenu({
       {menu && <ContextMenu x={menu.x} y={menu.y} items={items} onClose={closeMenu} />}
       {dialog?.kind === 'add' && (
         <NameDialog title="Новая колонка" value="" submitLabel="Добавить"
-          onSave={(name) => insertColumn(edit.setId, name, dialog.at)} onClose={closeDialog} />
+          onSave={(name) => insertColumn(editSetId, name, dialog.at)} onClose={closeDialog} />
       )}
       {dialog?.kind === 'delete' && (
         <DeleteColumnDialog column={column} count={dialog.count} columns={dialog.columns ?? columns}

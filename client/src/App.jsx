@@ -508,16 +508,23 @@ export default function App() {
   const multiColumnSets = boardSetIds.size > 1;
   const primaryFolder = shownFolders.length === 1 ? shownFolders[0]
     : activeFolders.find((f) => f.id === target) ?? activeFolders[0];
-  const primaryCards = primaryFolder ? visible.filter((c) => c.folderId === primaryFolder.id) : [];
-  const primaryResolved = primaryFolder ? resolveFolderColumns(primaryFolder, model, primaryCards) : null;
+  const boardTopsEarly = topFolderIds(activeFolders.map((f) => f.id), folders);
+  const columnsFolderEarly = boardTopsEarly.length === 1 ? tree.byId.get(boardTopsEarly[0]) : null;
+  const columnSourceFolder = columnsFolderEarly ?? primaryFolder;
+  const sourceCards = columnSourceFolder
+    ? visible.filter((c) => c.folderId === columnSourceFolder.id)
+    : [];
+  const primaryResolved = columnSourceFolder
+    ? resolveFolderColumns(columnSourceFolder, model, sourceCards)
+    : null;
   const boardSetId = primaryResolved?.setId ?? model.sets[0]?.id;
   let columns = primaryResolved?.columns ?? [];
   const boardTarget = target ?? targetIn(shownUsable);
   const boardCards = visible;
   const depCardById = new Map(boardCards.map((c) => [c.id, c]));
   const cardsForDeps = inScope.filter((c) => !c.purged);
-  const boardTops = topFolderIds(activeFolders.map((f) => f.id), folders);
-  const columnsFolder = boardTops.length === 1 ? tree.byId.get(boardTops[0]) : null;
+  const boardTops = boardTopsEarly;
+  const columnsFolder = columnsFolderEarly;
   const perFolderOrder = flattenFolders(folders).map(({ folder }) => folder.id)
     .filter((id) => activeFolders.some((f) => f.id === id));
   // The board's background is that board's (or its parent's); «Входящие» beside it keeps its own look.
