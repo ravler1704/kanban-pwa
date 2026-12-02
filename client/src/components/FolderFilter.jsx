@@ -124,7 +124,8 @@ export function names(list) {
  * Which folders the board shows, like the iOS settings: one level per screen; a folder with subfolders
  * opens (its state on the right), one without them is a switch; inside a folder the first switch shows or
  * hides it with everything inside. Changes apply at once. `filter` is { selected, onSetFolder(id, on),
- * onSetAll(on) } over folder ids; onSetFolder checks or unchecks the folder with everything inside it.
+ * onSetFolderOnly(id, on), onSetDescendants(id, on), onSetAll(on) }; inside a folder the first two toggles
+ * are split so the parent board and everything nested can be shown or hidden separately.
  */
 function FolderFilterDialog({ folders, filter, onClose }) {
   const tree = folderTree(folders);
@@ -141,6 +142,20 @@ function FolderFilterDialog({ folders, filter, onClose }) {
     const differ = descendants(folders, id).filter((f) => on(f.id) !== value && on(tree.parentOf(f)) === value);
     if (!differ.length) return null;
     return value ? `кроме ${names(differ)}` : `только ${names(differ)}`;
+  };
+  const descendantsOf = (id) => descendants(folders, id);
+  const descendantsShown = (id) => {
+    const kids = descendantsOf(id);
+    if (!kids.length) return true;
+    return kids.every((f) => on(f.id));
+  };
+  const descendantsMeta = (id) => {
+    const kids = descendantsOf(id);
+    if (!kids.length) return null;
+    const shown = kids.filter((f) => on(f.id));
+    if (shown.length === kids.length) return null;
+    if (!shown.length) return 'все вложенные скрыты';
+    return `показаны: ${names(shown)}`;
   };
   const allOn = filter.allOn ?? filter.selected.length === folders.length;
   const open = (id) => {
@@ -174,9 +189,16 @@ function FolderFilterDialog({ folders, filter, onClose }) {
       {!needle && (
         <ul className="fp-list ff-group">
           {current ? (
-            <SwitchRow strong label={`Показывать «${current.name}»`} on={on(current.id)}
-              meta={childrenOf(folders, current.id).length ? insideOf(current.id) ?? 'вместе со всем, что внутри' : null}
-              onChange={(v) => filter.onSetFolder(current.id, v)} />
+            <>
+              <SwitchRow strong label={`Показывать «${current.name}»`} on={on(current.id)}
+                meta="сама доска, без вложенных"
+                onChange={(v) => (filter.onSetFolderOnly ?? filter.onSetFolder)(current.id, v)} />
+              {childrenOf(folders, current.id).length > 0 && (
+                <SwitchRow strong label="Показывать вложенные доски" on={descendantsShown(current.id)}
+                  meta={descendantsMeta(current.id) ?? 'всё, что внутри'}
+                  onChange={(v) => filter.onSetDescendants?.(current.id, v)} />
+              )}
+            </>
           ) : folders.length > 1 ? (
             <SwitchRow strong label="Показывать все доски" on={allOn} meta={allOn ? null : `Сейчас: ${filter.summary}`}
               onChange={(v) => filter.onSetAll(v)} />

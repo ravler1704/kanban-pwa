@@ -599,12 +599,24 @@ export default function App() {
     const off = unchecked.filter((x) => liveFolderIdSet.has(x));
     setUnchecked(on ? off.filter((x) => !ids.includes(x)) : [...new Set([...off, ...ids])]);
   };
+  const toggleFolderOnly = (id, on) => {
+    const off = unchecked.filter((x) => liveFolderIdSet.has(x));
+    setUnchecked(on ? off.filter((x) => x !== id) : [...new Set([...off, id])]);
+  };
+  const toggleDescendantsShown = (id, on) => {
+    const ids = descendants(folders, id).map((f) => f.id);
+    if (!ids.length) return;
+    const off = unchecked.filter((x) => liveFolderIdSet.has(x));
+    setUnchecked(on ? off.filter((x) => !ids.includes(x)) : [...new Set([...off, ...ids])]);
+  };
   const folderFilter = {
     selected: checkedIds,
     allOn: everyBoardShown,
     indeterminate: partial,
     onToggle: toggleSubtree,
     onSetFolder: toggleFolderShown,
+    onSetFolderOnly: toggleFolderOnly,
+    onSetDescendants: toggleDescendantsShown,
     onSetAll: (on) => {
       if (on) setUnchecked([]);
       else setUnchecked(folders.map((f) => f.id));
