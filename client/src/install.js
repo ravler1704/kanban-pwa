@@ -2,6 +2,7 @@
 // the store and APK links for Android and steps for Safari elsewhere.
 
 export const INSTALL_PAGE = '/install.html';
+export const PROMO_PAGE = '/promo.html';
 /** Google Play page of the Android app; null until it is published there. */
 export const PLAY_URL = null;
 export const APK_URL = '/downloads/offline-kanban.apk';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { authState, deleteAccount, linkAccount, renameUser, signOut, unlinkAccount } from '../auth.js';
-import { APK_URL, INSTALL_PAGE, installStore, platform, PLAY_URL, promptInstall } from '../install.js';
+import { APK_URL, INSTALL_PAGE, PROMO_PAGE, installStore, platform, PLAY_URL, promptInstall } from '../install.js';
 import { disablePush, enablePush, PUSH_HINTS, pushState } from '../push.js';
 import { openTickets, refreshSupport, supportStore, supportUnread } from '../support.js';
 import { syncStatus } from '../sync.js';
@@ -250,6 +250,8 @@ function InstallTab() {
         </>
       )}
       <p className="muted account-hint">
+        <a href={PROMO_PAGE} target="_blank" rel="noreferrer">О приложении и возможностях</a>
+        {' · '}
         <a href={INSTALL_PAGE} target="_blank" rel="noreferrer">Все способы установки</a> — Android, iPhone и iPad,
         Windows, macOS и Linux.
       </p>
