@@ -5,7 +5,9 @@ import { columnModel, matchColumn } from './columnSets.js';
 import { descendants, effectiveColumnSetId, folderColumnSetId, folderTree, liveFolders } from './folders.js';
 import { authState } from './auth.js';
 import { requestSync } from './sync.js';
-import { finishBlockedMessage, moveBlockedMessage, pendingDependencies } from './dependencies.js';
+import {
+  dependsOnOf, finishBlockedMessage, moveBlockedMessage, pendingDependencies,
+} from './dependencies.js';
 
 const alive = (r) => !r.deleted;
 const maxPosition = (records) => records.filter(alive).reduce((max, r) => Math.max(max, r.position), 0);
@@ -611,6 +613,27 @@ export async function createInboxCard(title) {
   requestSync();
 }
 
+/** Clears «done» on cards that wait on `blockerId`, then on their dependents (chain). */
+async function propagateClearDoneFrom(blockerId) {
+  const cards = (await db.cards.toArray()).filter((c) => !c.purged && !c.deleted);
+  const cardById = new Map(cards.map((c) => [c.id, c]));
+  const queue = [blockerId];
+  const seen = new Set();
+  while (queue.length) {
+    const blockId = queue.shift();
+    if (seen.has(blockId)) continue;
+    seen.add(blockId);
+    for (const c of cards) {
+      if (!c.done || !dependsOnOf(c).includes(blockId)) continue;
+      if (pendingDependencies(c, cardById).length === 0) continue;
+      await update('card', c.id, { done: false });
+      c.done = false;
+      cardById.get(c.id).done = false;
+      queue.push(c.id);
+    }
+  }
+}
+
 /** Marks the card complete (as Trello's) or not. */
 export async function setCardDone(id, done) {
   if (done) {
@@ -624,7 +647,11 @@ export async function setCardDone(id, done) {
       }
     }
   }
-  return updateCard(id, { done });
+  await db.transaction('rw', db.cards, async () => {
+    await update('card', id, { done });
+    if (!done) await propagateClearDoneFrom(id);
+  });
+  requestSync();
 }
 
 export async function updateCard(id, patch, base = null) {
