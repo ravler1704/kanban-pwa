@@ -25,14 +25,14 @@ export const personOf = (people, id) => people.find((p) => p.id === id) ?? { id,
 /** «Я» for the signed-in user, else the name. */
 export const personLabel = (person, meId) => (person.id === meId ? 'Я' : personName(person));
 
-function PersonDialog({ title, people, meId, value, hint, onPick, onClose }) {
+export function PersonPicker({ people, meId, value, hint, onPick }) {
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const found = needle
     ? people.filter((p) => [p.name, p.email].some((t) => t?.toLowerCase().includes(needle)))
     : people;
   return (
-    <Modal title={title} onClose={onClose} className="folder-picker folder-filter-sheet" closeButton>
+  <>
       {hint && <p className="fp-hint">{hint}</p>}
       {people.length >= SEARCH_FROM && <SearchField placeholder="Поиск участника" value={query} onChange={setQuery} />}
       <ul className="fp-list ff-list">
@@ -41,10 +41,7 @@ function PersonDialog({ title, people, meId, value, hint, onPick, onClose }) {
           const chosen = p.id === value;
           return (
             <li key={p.id} className={`fp-row ${chosen ? 'fp-row-selected' : ''}`}>
-              <button type="button" className="fp-pick" onClick={() => {
-                onPick(p.id);
-                onClose();
-              }}>
+              <button type="button" className="fp-pick" onClick={() => onPick(p.id)}>
                 <Avatar user={p} size={28} />
                 <span className="fp-text">
                   <span className="fp-name">{personLabel(p, meId)}</span>
@@ -57,10 +54,43 @@ function PersonDialog({ title, people, meId, value, hint, onPick, onClose }) {
           );
         })}
       </ul>
+    </>
+  );
+}
+
+function PersonDialog({ title, people, meId, value, hint, onPick, onClose }) {
+  return (
+    <Modal title={title} onClose={onClose} className="folder-picker folder-filter-sheet" closeButton>
+      <PersonPicker people={people} meId={meId} value={value} hint={hint}
+        onPick={(id) => { onPick(id); onClose(); }} />
       <div className="actions fp-actions">
         <button type="button" className="btn" onClick={onClose}>Отмена</button>
       </div>
     </Modal>
+  );
+}
+
+/** One person field in the card modal tab (author or assignee). */
+export function CardPersonTab({ folderId, authorId, assigneeId, mode, onAuthor, onAssignee, readOnly }) {
+  const { people, meId } = useBoardPeople();
+  const sees = people.filter((p) => p.owner || p.id === meId || folderIdsOf(p).includes(folderId));
+  const holderId = assigneeId || authorId;
+  const current = mode === 'author' ? authorId : holderId;
+  const options = (id) => (id && !sees.some((p) => p.id === id) ? [...sees, personOf(people, id)] : sees);
+  if (mode === 'author' && !authorId && !onAuthor) return null;
+  if (readOnly || (mode === 'author' ? !onAuthor : !onAssignee)) {
+    const person = personOf(people, current);
+    return person.id ? <PersonChip label={mode === 'author' ? 'Автор' : 'На ком'} person={person} meId={meId} /> : (
+      <p className="muted card-tab-empty">Не задано.</p>
+    );
+  }
+  const hint = mode === 'assignee' ? 'Кто сейчас занимается карточкой. По умолчанию — автор.' : null;
+  const onPick = mode === 'author'
+    ? (id) => onAuthor(id)
+    : (id) => onAssignee(id === authorId ? null : id);
+  return (
+    <PersonPicker people={options(current)} meId={meId} value={current} hint={hint}
+      onPick={(id) => onPick(id)} />
   );
 }
 

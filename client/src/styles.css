@@ -1629,6 +1629,8 @@ a.link { color: var(--accent); overflow-wrap: anywhere; }
 .card-main-panel, .card-main-fields { display: flex; flex-direction: column; gap: 0.8rem; }
 .card-view-meta { margin: 0 0 0.25rem; }
 .card-tab-empty { margin: 0; font-size: 0.9rem; line-height: 1.45; }
+.card-color-readonly { display: flex; align-items: center; gap: 0.55rem; margin: 0; font-size: 0.9rem; }
+.card-color-readonly .color-swatch { width: 1.25rem; height: 1.25rem; flex: none; cursor: default; }
 .card-tab-readonly { white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
 .attachments-actions-tab { margin-bottom: 0.65rem; }
 .reminder-value-static { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }

@@ -1,14 +1,12 @@
 import { useContext, useMemo, useState } from 'react';
 import { DoneMarks } from '../doneMarks.js';
 import { moveCardTo, moveCardToColumn, moveCardToFolder, updateCard } from '../actions.js';
-import { CARD_COLORS } from '../appearance.js';
 import { INBOX_ID } from '../db.js';
 import { ICONS } from '../menuIcons.js';
 import { ButtonIcon } from './ArchiveDialog.jsx';
 import { archiveWithUndo } from './UndoToast.jsx';
 import { DoneButton } from './Card.jsx';
 import CardExtraFields from './CardExtraFields.jsx';
-import CardPeople from './CardPeople.jsx';
 import DescriptionField from './DescriptionField.jsx';
 import Markdown from './Markdown.jsx';
 import Modal from './Modal.jsx';
@@ -18,23 +16,6 @@ import { folderPathName } from '../folders.js';
 import { cardReminders } from '../reminders.js';
 import TitleField from './TitleField.jsx';
 import { moveBlockedMessage } from '../dependencies.js';
-
-/** The cover colour: «none» and the palette. */
-function ColorField({ value, onChange }) {
-  return (
-    <div className="field">
-      <div className="color-swatches" role="radiogroup" aria-label="Цвет карточки">
-        <button type="button" role="radio" aria-checked={!value} title="Без цвета" aria-label="Без цвета"
-          className={`color-swatch color-swatch-none ${!value ? 'color-swatch-on' : ''}`} onClick={() => onChange(null)} />
-        {CARD_COLORS.map((c) => (
-          <button key={c.id} type="button" role="radio" aria-checked={value === c.id} title={c.name} aria-label={c.name}
-            className={`color-swatch ${value === c.id ? 'color-swatch-on' : ''}`} style={{ background: c.value }}
-            onClick={() => onChange(c.id)} />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /** The card without editing: a view-only public link. */
 function CardView({ card, columnsOfFolder, folders, cardsForDeps, onOpenCard, onClose }) {
@@ -54,6 +35,11 @@ function CardView({ card, columnsOfFolder, folders, cardsForDeps, onOpenCard, on
           cardsForDeps={cardsForDeps}
           onOpenCard={onOpenCard}
           readOnly
+          folderId={card.folderId}
+          authorId={card.authorId}
+          assigneeId={card.assigneeId}
+          color={card.color ?? null}
+          showColorTab={card.folderId !== INBOX_ID}
           main={(
             <>
               <h3 className="card-view-title">
@@ -65,7 +51,6 @@ function CardView({ card, columnsOfFolder, folders, cardsForDeps, onOpenCard, on
               {card.description?.trim()
                 ? <div className="card-tab-readonly"><Markdown text={card.description} /></div>
                 : <p className="muted card-tab-empty">Нет описания.</p>}
-              <CardPeople folderId={card.folderId} authorId={card.authorId} assigneeId={card.assigneeId} />
             </>
           )}
         />
@@ -172,6 +157,14 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
           card={card}
           cardsForDeps={cardsForDeps}
           onOpenCard={onOpenCard}
+          folderId={folderId}
+          authorId={authorId}
+          assigneeId={assigneeId}
+          onAuthor={setAuthorId}
+          onAssignee={setAssigneeId}
+          color={color}
+          onColor={setColor}
+          showColorTab={folderId !== INBOX_ID}
           main={(
             <div className="card-main-fields">
               <TitleField value={title} onChange={setTitle} />
@@ -193,9 +186,6 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
                   У этой доски другой набор колонок — проверьте статус, в который попадёт карточка.
                 </p>
               )}
-              <CardPeople folderId={folderId} authorId={authorId} assigneeId={assigneeId}
-                onAuthor={setAuthorId} onAssignee={setAssigneeId} />
-              {folderId !== INBOX_ID && <ColorField value={color} onChange={setColor} />}
             </div>
           )}
         />

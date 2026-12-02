@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { CARD_COLORS } from '../appearance.js';
 import { checklistItems } from '../checklist.js';
 import { describeDeadline } from '../deadlines.js';
 import { dependsOnOf } from '../dependencies.js';
 import { uploadStore } from '../files.js';
 import { CARD_TAB_ICONS } from '../menuIcons.js';
 import Attachments from './Attachments.jsx';
+import CardColorField from './CardColorField.jsx';
 import CardDependencies from './CardDependencies.jsx';
+import { CardPersonTab, personLabel, personOf, useBoardPeople } from './CardPeople.jsx';
 import Checklist from './Checklist.jsx';
 import Comments, { HistoryToggle } from './Comments.jsx';
 import DeadlineField from './DeadlineField.jsx';
@@ -21,7 +24,7 @@ function TabIcon({ path }) {
 }
 
 /** Short line under the label, like the filter fields' `picker-value`. */
-function tabSummary(id, { title, reminders, dueAt, card, uploading }) {
+function tabSummary(id, { title, reminders, dueAt, card, uploading, people, meId, authorId, assigneeId, color }) {
   const clip = (s, n = 36) => {
     const t = s.trim();
     return t.length > n ? `${t.slice(0, n)}…` : t;
@@ -55,6 +58,14 @@ function tabSummary(id, { title, reminders, dueAt, card, uploading }) {
       if (unread) return `${n} · ${unread} нов.`;
       return `${n} шт.`;
     }
+    case 'author':
+      return authorId ? personLabel(personOf(people, authorId), meId) : 'Не задан';
+    case 'assignee': {
+      const holderId = assigneeId || authorId;
+      return holderId ? personLabel(personOf(people, holderId), meId) : 'Не задан';
+    }
+    case 'color':
+      return color ? (CARD_COLORS.find((c) => c.id === color)?.name ?? color) : 'Без цвета';
     default:
       return '';
   }
@@ -68,17 +79,29 @@ export default function CardExtraFields({
   title = '',
   reminders, onReminders, dueAt, onDueAt, card,
   cardsForDeps, onOpenCard, readOnly = false,
+  folderId, authorId, assigneeId, onAuthor, onAssignee, color, onColor, showColorTab = true,
 }) {
   const uploading = useSyncExternalStore(
     uploadStore.subscribe, uploadStore.get,
   ).some((u) => u.cardId === card?.id);
-  const props = { title, reminders, dueAt, card, uploading };
+  const { people, meId } = useBoardPeople();
+  const props = {
+    title, reminders, dueAt, card, uploading, people, meId, authorId, assigneeId, color,
+  };
 
   const tabs = useMemo(() => {
     const base = [
       { id: 'main', label: 'Основное', icon: CARD_TAB_ICONS.main },
-      { id: 'reminders', label: 'Напоминания', icon: CARD_TAB_ICONS.reminders },
     ];
+    const showPeople = authorId || onAuthor || (readOnly && card?.authorId);
+    if (showPeople) {
+      base.push(
+        { id: 'author', label: 'Автор', icon: CARD_TAB_ICONS.author },
+        { id: 'assignee', label: 'На ком', icon: CARD_TAB_ICONS.assignee },
+      );
+    }
+    if (showColorTab) base.push({ id: 'color', label: 'Цвет', icon: CARD_TAB_ICONS.color });
+    base.push({ id: 'reminders', label: 'Напоминания', icon: CARD_TAB_ICONS.reminders });
     if (onDueAt || readOnly) base.push({ id: 'deadline', label: 'Дедлайн', icon: CARD_TAB_ICONS.deadline });
     if (card) {
       base.push(
@@ -89,7 +112,7 @@ export default function CardExtraFields({
       );
     }
     return base;
-  }, [card, onDueAt, readOnly]);
+  }, [card, onDueAt, readOnly, authorId, onAuthor, showColorTab]);
 
   const [tab, setTab] = useState('main');
   useEffect(() => {
@@ -136,6 +159,17 @@ export default function CardExtraFields({
       <div className="card-tab-panel filter-screen" role="tabpanel">
         <div className={`card-tab-screen${tab === 'comments' ? ' card-tab-screen--comments' : ''}`}>
         {tab === 'main' && <div className="card-main-panel">{main}</div>}
+        {tab === 'author' && folderId != null && (
+          <CardPersonTab folderId={folderId} authorId={authorId} assigneeId={assigneeId}
+            mode="author" onAuthor={onAuthor} onAssignee={onAssignee} readOnly={readOnly} />
+        )}
+        {tab === 'assignee' && folderId != null && (
+          <CardPersonTab folderId={folderId} authorId={authorId} assigneeId={assigneeId}
+            mode="assignee" onAuthor={onAuthor} onAssignee={onAssignee} readOnly={readOnly} />
+        )}
+        {tab === 'color' && (
+          <CardColorField value={color ?? null} onChange={onColor ?? (() => {})} readOnly={readOnly || !onColor} />
+        )}
         {tab === 'reminders' && (
           readOnly && !reminders.length
             ? <p className="muted card-tab-empty">Нет напоминаний.</p>

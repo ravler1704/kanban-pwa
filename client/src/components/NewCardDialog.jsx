@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createCard } from '../actions.js';
 import { makeReminder } from '../reminders.js';
 import CardExtraFields from './CardExtraFields.jsx';
-import CardPeople, { useBoardPeople } from './CardPeople.jsx';
+import { useBoardPeople } from './CardPeople.jsx';
 import DescriptionField from './DescriptionField.jsx';
 import FolderSelect from './FolderSelect.jsx';
 import Modal from './Modal.jsx';
@@ -42,12 +42,13 @@ export default function NewCardDialog({
   const { meId } = useBoardPeople();
   const [authorId, setAuthorId] = useState(null);
   const [assigneeId, setAssigneeId] = useState(null);
+  const [color, setColor] = useState(null);
 
   async function submit(e) {
     e.preventDefault();
     if (!title.trim() || !folderId || !columnId) return;
     await createCard({ folderId }, columnId, title.trim(), description, reminders, {
-      authorId: authorId ?? meId, assigneeId, dueAt,
+      authorId: authorId ?? meId, assigneeId, dueAt, color,
     });
     onClose();
   }
@@ -61,6 +62,13 @@ export default function NewCardDialog({
           onReminders={setReminders}
           dueAt={dueAt}
           onDueAt={setDueAt}
+          folderId={folderId}
+          authorId={authorId ?? meId}
+          assigneeId={assigneeId}
+          onAuthor={setAuthorId}
+          onAssignee={setAssigneeId}
+          color={color}
+          onColor={setColor}
           main={(
             <div className="card-main-fields">
               <TitleField value={title} onChange={setTitle} />
@@ -72,8 +80,6 @@ export default function NewCardDialog({
                   {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
-              <CardPeople folderId={folderId} authorId={authorId ?? meId} assigneeId={assigneeId}
-                onAuthor={setAuthorId} onAssignee={setAssigneeId} />
             </div>
           )}
         />
