@@ -181,6 +181,8 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
           dueAt={dueAt}
           onDueAt={setDueAt}
           card={card}
+          cardsForDeps={cardsForDeps}
+          onOpenCard={onOpenCard}
         />
         {inbox ? (
           <FolderSelect folders={folders} value={folderId === INBOX_ID ? '' : folderId} topLabel="Входящие"
@@ -193,7 +195,6 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
         )}
         <CardPeople folderId={folderId} authorId={authorId} assigneeId={assigneeId}
           onAuthor={setAuthorId} onAssignee={setAssigneeId} />
-        <CardDependencies card={card} cards={cardsForDeps ?? []} onOpen={onOpenCard} />
         {folderId !== INBOX_ID && <ColorField value={color} onChange={setColor} />}
         <div className="actions">
           <button type="button" className="btn btn-labeled" onClick={remove}>

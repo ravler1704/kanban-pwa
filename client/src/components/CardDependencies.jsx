@@ -15,14 +15,16 @@ function matchCard(card, query) {
 
 /**
  * Cards this task waits on. Saves via `updateCard` like the checklist.
+ * With `onCollapse`, stays open like other card fields (see CardExtraFields).
  */
-export default function CardDependencies({ card, cards, readOnly, onOpen }) {
+export default function CardDependencies({ card, cards, readOnly, onOpen, onCollapse }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const ids = dependsOnOf(card);
   const pending = pendingDependencies(card, cardById);
+  const expanded = onCollapse ? true : open;
 
   if (readOnly && !ids.length) return null;
 
@@ -42,15 +44,18 @@ export default function CardDependencies({ card, cards, readOnly, onOpen }) {
   return (
     <section className="dependencies" aria-label="Зависимости">
       <div className="attachments-head">
-        <h3 className="attachments-title">Зависимости</h3>
-        {(!readOnly || ids.length > 0) && (
+        <h3 className="attachments-title">Зависимости{ids.length > 0 && ` · ${ids.length}`}</h3>
+        {onCollapse && !ids.length && (
+          <button type="button" className="btn btn-small" onClick={onCollapse}>Убрать</button>
+        )}
+        {!onCollapse && (!readOnly || ids.length > 0) && (
           <button type="button" className="btn btn-small" onClick={() => setOpen((v) => !v)}
             aria-expanded={open}>
             {open ? 'Свернуть' : ids.length ? 'Показать' : 'Добавить'}
           </button>
         )}
       </div>
-      {open && (
+      {expanded && (
         <>
           {ids.length === 0 && (
             <p className="muted dependency-empty">
@@ -114,7 +119,7 @@ export default function CardDependencies({ card, cards, readOnly, onOpen }) {
           )}
         </>
       )}
-      {!open && pending.length > 0 && (
+      {!expanded && pending.length > 0 && (
         <p className="muted dependency-collapsed">Ждёт {pending.length} {pending.length === 1 ? 'задачу' : 'задачи'}</p>
       )}
     </section>
