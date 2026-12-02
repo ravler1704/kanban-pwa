@@ -7,7 +7,9 @@ import { buildSwimlanes, cardLaneId } from '../swimlanes.js';
  */
 export default function SwimlaneBoard({
   mode, cards, lanes: lanesCtx, columns, collapsed: collapsedList,
-  columnsBoardClass = '', columnsBoardClassForLane, cardById, columnProps,
+  columnsBoardClass = '', columnsBoardClassForLane,
+  columnsBoardStyle, columnsBoardStyleForLane,
+  cardById, columnProps,
 }) {
   const lanes = buildSwimlanes(cards, mode, lanesCtx);
   const tracks = columns.map((c) => (collapsedList.includes(c.id) ? 'var(--column-collapsed)' : 'var(--column-width)')).join(' ');
@@ -18,6 +20,7 @@ export default function SwimlaneBoard({
     <main className="board-swimlanes">
       {lanes.map((lane) => {
         const layoutClass = columnsBoardClassForLane?.(lane.id) ?? columnsBoardClass;
+        const layoutStyle = columnsBoardStyleForLane?.(lane.id) ?? columnsBoardStyle;
         return (
         <section key={lane.id} className="swimlane-row">
           <header className="swimlane-label" title={lane.label}>
@@ -26,7 +29,7 @@ export default function SwimlaneBoard({
             <span className="count">{lane.count} {lane.count === 1 ? 'карточка' : lane.count >= 2 && lane.count <= 4 ? 'карточки' : 'карточек'}</span>
           </header>
           <div className={`swimlane-cols board${layoutClass ? ` ${layoutClass}` : ''}`.trim()}
-            style={{ '--tracks': tracks }}>
+            style={{ ...layoutStyle, '--tracks': tracks }}>
             {columns.map((col, colIndex) => (
               <Column
                 key={`${lane.id}:${col.id}`}

@@ -6,7 +6,7 @@ import { dbName, isCurrentBoard, isOwnBoard, publicToken, switchBoard } from './
 import { useReadOnly } from './public.js';
 import { db, DEFAULT_FOLDER_ID, INBOX_ID } from './db.js';
 import { columnModel, resolveFolderColumns } from './columnSets.js';
-import { boardColumnsClass, CARD_COLORS, folderBackground, folderDoneMarks } from './appearance.js';
+import { boardColumnsClass, boardColumnsStyle, CARD_COLORS, folderBackground, folderDoneMarks } from './appearance.js';
 import { DoneMarks } from './doneMarks.js';
 import { useOpenSpace } from './components/Spaces.jsx';
 import { ICONS } from './menuIcons.js';
@@ -526,7 +526,9 @@ export default function App() {
   const cardsForDeps = inScope.filter((c) => !c.purged);
   const boardTops = boardTopsEarly;
   const columnsFolder = columnsFolderEarly;
-  const columnLayoutClass = boardColumnsClass(columnsFolder ?? columnSourceFolder, folders);
+  const columnsLayoutFolder = columnsFolder ?? columnSourceFolder;
+  const columnLayoutClass = boardColumnsClass(columnsLayoutFolder, folders);
+  const columnLayoutStyle = boardColumnsStyle(columnsLayoutFolder, folders);
   const perFolderOrder = flattenFolders(folders).map(({ folder }) => folder.id)
     .filter((id) => activeFolders.some((f) => f.id === id));
   // The board's background is that board's (or its parent's); «Входящие» beside it keeps its own look.
@@ -799,7 +801,8 @@ export default function App() {
                 readOnly || !columnSourceFolder || !primaryResolved ? (
                   <p className="empty">На доске пока нет колонок.</p>
                 ) : (
-                  <main className={`board board-empty${columnLayoutClass ? ` ${columnLayoutClass}` : ''}`}>
+                  <main className={`board board-empty${columnLayoutClass ? ` ${columnLayoutClass}` : ''}`}
+                    style={columnLayoutStyle}>
                     <AddFirstColumn setId={primaryResolved.setId} />
                   </main>
                 )
@@ -832,6 +835,10 @@ export default function App() {
                 />
               ) : swimlane !== 'none' ? (
                 <SwimlaneBoard
+                  columnsBoardStyle={swimlane === 'folder' ? undefined : columnLayoutStyle}
+                  columnsBoardStyleForLane={swimlane === 'folder'
+                    ? (id) => boardColumnsStyle(tree.byId.get(id), folders)
+                    : undefined}
                   mode={swimlane}
                   cards={boardCards}
                   columns={columns}
@@ -871,6 +878,7 @@ export default function App() {
                 />
               ) : (
                 <main className={`board${columnLayoutClass ? ` ${columnLayoutClass}` : ''}`} style={{
+                  ...columnLayoutStyle,
                   '--tracks': columns.map((c) => (collapsed.includes(c.id) ? 'var(--column-collapsed)' : 'var(--column-width)')).join(' '),
                 }}>
                   {columns.map((col, index) => (

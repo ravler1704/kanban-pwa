@@ -92,9 +92,28 @@ export function folderColumnFill(folder, folders, defaultFill = true) {
   return defaultFill;
 }
 
+export const DEFAULT_COLUMN_WIDTH = 280;
+export const COLUMN_WIDTH_MIN = 160;
+export const COLUMN_WIDTH_MAX = 600;
+
+/** Fixed column width in px when columnFill is false; null on folder → parent or default. */
+export function folderColumnWidth(folder, folders, defaultWidth = DEFAULT_COLUMN_WIDTH) {
+  const path = folderPath(folder, folders);
+  for (let i = path.length - 1; i >= 0; i -= 1) {
+    if (typeof path[i].columnWidth === 'number') return path[i].columnWidth;
+  }
+  return defaultWidth;
+}
+
 /** CSS class for the column grid when columns are fixed-width. */
 export function boardColumnsClass(folder, folders) {
   return folder && !folderColumnFill(folder, folders) ? 'board-columns-fixed' : '';
+}
+
+/** Inline style for `--column-width` when columns are fixed-width. */
+export function boardColumnsStyle(folder, folders) {
+  if (!folder || folderColumnFill(folder, folders)) return undefined;
+  return { '--column-width': `${folderColumnWidth(folder, folders)}px` };
 }
 
 /** Menu items (see ContextMenu) that set the card's cover colour. */

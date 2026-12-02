@@ -442,6 +442,12 @@ export async function setFolderColumnFill(id, columnFill) {
   requestSync();
 }
 
+/** Fixed column width in px; `null` takes the parent's. */
+export async function setFolderColumnWidth(id, columnWidth) {
+  await update('folder', id, { columnWidth });
+  requestSync();
+}
+
 /** Swaps the folder with its neighbour among the folders of the same parent; `direction` is -1 (up) or 1 (down). */
 export async function reorderFolder(id, direction) {
   await db.transaction('rw', db.folders, async () => {

@@ -881,7 +881,7 @@ main.board.board-empty,
 .board-add-column {
   flex: none;
   align-self: flex-start;
-  width: min(100%, 280px);
+  width: min(100%, var(--column-width, 280px));
 }
 .swimlane-cols.board.board-empty { min-height: 0; height: auto; }
 
@@ -3060,6 +3060,14 @@ a.btn { display: inline-block; text-decoration: none; }
   border-radius: 12px;
   background: var(--bg);
 }
+.board-settings-width {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.65rem 0.8rem;
+}
+.board-settings-width-field { width: 100%; }
+.board-settings-width-meta { padding: 0 0.05rem; line-height: 1.35; white-space: normal; }
 .fp-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
 .fp-row:last-child { border-bottom: none; }
 .fp-pick {

@@ -1,6 +1,6 @@
 import Column from './Column.jsx';
 import AddFirstColumn from './AddFirstColumn.jsx';
-import { boardColumnsClass } from '../appearance.js';
+import { boardColumnsClass, boardColumnsStyle } from '../appearance.js';
 import { resolveFolderColumns } from '../columnSets.js';
 import { folderPathName } from '../folders.js';
 
@@ -28,6 +28,7 @@ export default function PerFolderBoard({
         const edit = editForFolder?.(folderId);
         const setId = edit?.setId ?? (folder ? resolveFolderColumns(folder, model, laneCards).setId : null);
         const layoutClass = folder ? boardColumnsClass(folder, folders) : '';
+        const layoutStyle = folder ? boardColumnsStyle(folder, folders) : undefined;
         return (
           <section key={folderId} className="swimlane-row">
             <header className="swimlane-label" title={nameOf(folderId)}>
@@ -35,7 +36,7 @@ export default function PerFolderBoard({
               <span className="count">{laneCards.length} {laneCards.length === 1 ? 'карточка' : laneCards.length >= 2 && laneCards.length <= 4 ? 'карточки' : 'карточек'}</span>
             </header>
             <div className={`swimlane-cols board${columns.length === 0 ? ' board-empty' : ''}${layoutClass ? ` ${layoutClass}` : ''}`.trim()}
-              style={columns.length ? { '--tracks': tracks } : undefined}>
+              style={columns.length ? { ...layoutStyle, '--tracks': tracks } : layoutStyle}>
               {!columns.length ? (
                 setId && edit ? (
                   <AddFirstColumn setId={setId} className="board-add-column--lane" />
