@@ -680,7 +680,7 @@ export async function purgeCards(ids) {
 }
 
 /** With `folderId` the card goes to that folder too (from «Входящие»). */
-export async function moveCard(id, columnId, position, folderId = null) {
+export async function moveCard(id, columnId, position, folderId = null, { force = false } = {}) {
   const card = await db.cards.get(id);
   if (card) {
     const nextFolder = folderId ?? card.folderId;
@@ -688,17 +688,16 @@ export async function moveCard(id, columnId, position, folderId = null) {
     const { columns, cardById } = await dependencyMaps({ ...card, folderId: nextFolder });
     const checkCard = folderId ? { ...card, folderId: nextFolder } : card;
     const msg = moveBlockedMessage(checkCard, fromColumn, columnId, columns, cardById);
-    if (msg) {
-      alert(msg);
-      return;
+    if (msg && !force) {
+      if (!window.confirm(`${msg}\n\nВсё равно перенести в эту колонку?`)) return { cancelled: true };
     }
   }
-  return updateCard(id, folderId ? { folderId, columnId, position } : { columnId, position });
+  await updateCard(id, folderId ? { folderId, columnId, position } : { columnId, position });
 }
 
 /** Moves the card to another column, first or last as that column is set up. */
-export async function moveCardToColumn(id, columnId) {
-  return moveCard(id, columnId, await arrivalPosition(columnId, id));
+export async function moveCardToColumn(id, columnId, opts) {
+  return moveCard(id, columnId, await arrivalPosition(columnId, id), null, opts);
 }
 
 /** Moves the card to the top (`top`) or the bottom of its column. */
@@ -724,23 +723,32 @@ export async function duplicateCard(id) {
 }
 
 /** Moves the cards (`ids`, in their order) to another column, keeping that order. */
-export async function moveCardsToColumn(ids, columnId) {
-  await db.transaction('rw', db.cards, db.columns, async () => {
-    const column = await db.columns.get(columnId) ?? DEFAULT_COLUMNS.find((c) => c.id === columnId);
-    const order = column?.addToTop ? [...ids].reverse() : ids;
-    const folders = await liveFolderList();
-    const model = columnModel(await db.columnSets.toArray(), await db.columns.toArray(), folders);
-    const cardById = new Map((await db.cards.toArray()).filter((c) => !c.purged).map((c) => [c.id, c]));
-    for (const id of order) {
+export async function moveCardsToColumn(ids, columnId, { force = false } = {}) {
+  const column = await db.columns.get(columnId) ?? DEFAULT_COLUMNS.find((c) => c.id === columnId);
+  const order = column?.addToTop ? [...ids].reverse() : ids;
+  const folders = await liveFolderList();
+  const model = columnModel(await db.columnSets.toArray(), await db.columns.toArray(), folders);
+  const cardById = new Map((await db.cards.toArray()).filter((c) => !c.purged).map((c) => [c.id, c]));
+
+  if (!force) {
+    const messages = new Set();
+    for (const id of ids) {
       const card = await db.cards.get(id);
-      if (card) {
-        const columns = model.columnsOfFolder(card.folderId);
-        const msg = moveBlockedMessage(card, card.columnId, columnId, columns, cardById);
-        if (msg) {
-          alert(msg);
-          return;
-        }
-      }
+      if (!card) continue;
+      const columns = model.columnsOfFolder(card.folderId);
+      const msg = moveBlockedMessage(card, card.columnId, columnId, columns, cardById);
+      if (msg) messages.add(msg);
+    }
+    if (messages.size) {
+      const hint = [...messages][0];
+      const what = ids.length === 1 ? 'карточку' : `все карточки (${ids.length})`;
+      if (!window.confirm(`${hint}\n\nВсё равно перенести ${what}?`)) return;
+      force = true;
+    }
+  }
+
+  await db.transaction('rw', db.cards, db.columns, async () => {
+    for (const id of order) {
       await update('card', id, { columnId, position: await arrivalPosition(columnId, id) });
     }
   });

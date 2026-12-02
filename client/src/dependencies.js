@@ -1,4 +1,5 @@
 import { INBOX_ID } from './db.js';
+import { finishBlockedByChecklist } from './checklist.js';
 import { withoutLinks } from './links.js';
 
 const MAX_DEPENDS = 20;
@@ -39,8 +40,35 @@ export function blockersMessage(card, cardById) {
   return `${titles.slice(0, -1).join(', ')} и ${titles.at(-1)}`;
 }
 
-/** Column moves are allowed while dependencies are open; only «done» stays blocked. */
-export function moveBlockedMessage() {
+export function columnIndex(columns, columnId) {
+  const i = columns.findIndex((c) => c.id === columnId);
+  return i < 0 ? 0 : i;
+}
+
+function moveKind(fromIndex, toIndex, columnCount) {
+  const last = columnCount - 1;
+  const starting = fromIndex === 0 && toIndex > 0;
+  const finishing = last > 0 && toIndex === last && toIndex !== fromIndex;
+  return { starting, finishing };
+}
+
+/**
+ * Block only «starting» (leave first column) or «finishing» (enter last column) when deps or
+ * checklist are open; plain moves between middle columns stay free.
+ */
+export function moveBlockedMessage(card, fromColumnId, toColumnId, columns, cardById) {
+  if (!card || card.folderId === INBOX_ID || fromColumnId === toColumnId) return null;
+  if (!columns?.length) return null;
+  const from = columnIndex(columns, fromColumnId);
+  const to = columnIndex(columns, toColumnId);
+  const { starting, finishing } = moveKind(from, to, columns.length);
+  if (!starting && !finishing) return null;
+  const depMsg = blockersMessage(card, cardById);
+  if (starting && depMsg) return `Нельзя начать задачу: сначала выполните ${depMsg}.`;
+  if (finishing) {
+    const depFinish = depMsg ? `Нельзя завершить задачу: сначала выполните ${depMsg}.` : null;
+    return depFinish ?? finishBlockedByChecklist(card);
+  }
   return null;
 }
 
