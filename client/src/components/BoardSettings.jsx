@@ -1,5 +1,5 @@
-import { setFolderDoneMarks } from '../actions.js';
-import { folderDoneMarks } from '../appearance.js';
+import { setFolderColumnFill, setFolderDoneMarks } from '../actions.js';
+import { folderColumnFill, folderDoneMarks } from '../appearance.js';
 import { SwitchRow } from './FolderFilter.jsx';
 import Modal from './Modal.jsx';
 import { useOpenSpace } from './Spaces.jsx';
@@ -11,16 +11,25 @@ import { useOpenSpace } from './Spaces.jsx';
 export default function BoardSettings({ folder, folders, onClose }) {
   const space = useOpenSpace();
   const parent = folders.find((f) => f.id === folder.parentId) ?? null;
-  const fromAbove = parent ? folderDoneMarks(parent, folders, space.doneMarks) : space.doneMarks;
+  const fromAboveDone = parent ? folderDoneMarks(parent, folders, space.doneMarks) : space.doneMarks;
   const doneMarks = folderDoneMarks(folder, folders, space.doneMarks);
-  const inherited = typeof folder.doneMarks !== 'boolean';
+  const inheritedDone = typeof folder.doneMarks !== 'boolean';
+
+  const fromAboveFill = parent ? folderColumnFill(parent, folders) : true;
+  const columnFill = folderColumnFill(folder, folders);
+  const inheritedFill = typeof folder.columnFill !== 'boolean';
 
   return (
     <Modal title={`Настройки доски «${folder.name}»`} onClose={onClose} className="folder-picker board-settings" closeButton>
       <ul className="fp-list ff-group">
+        <SwitchRow label="Колонки на всю ширину" on={columnFill}
+          meta={inheritedFill
+            ? (parent ? `Как у «${parent.name}»` : 'По умолчанию')
+            : (columnFill ? 'Растягиваются' : 'Фиксированная ширина')}
+          onChange={(on) => setFolderColumnFill(folder.id, on === fromAboveFill ? null : on)} />
         <SwitchRow label="Отметка «Выполнена» у карточек" on={doneMarks}
-          meta={inherited ? (parent ? `Как у «${parent.name}»` : 'Как у пространства') : 'Своя настройка доски'}
-          onChange={(on) => setFolderDoneMarks(folder.id, on === fromAbove ? null : on)} />
+          meta={inheritedDone ? (parent ? `Как у «${parent.name}»` : 'Как у пространства') : 'Своя настройка доски'}
+          onChange={(on) => setFolderDoneMarks(folder.id, on === fromAboveDone ? null : on)} />
       </ul>
       <div className="actions fp-actions">
         <button type="button" className="btn btn-primary" onClick={onClose}>Готово</button>

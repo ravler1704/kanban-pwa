@@ -885,6 +885,7 @@ main.board.board-empty,
 }
 .swimlane-cols.board.board-empty { min-height: 0; height: auto; }
 
+.board-columns-fixed { --column-width: 280px; }
 .board {
   flex: 1;
   min-height: 0;
@@ -2246,8 +2247,10 @@ a.btn { display: inline-block; text-decoration: none; }
   .cal-agenda { display: flex; flex-direction: column; gap: 0.5rem; }
   .cal-header { justify-content: space-between; }
   .cal-title { min-width: 0; flex: 1; }
-  .board {
+  .board-columns-fixed {
     --column-width: min(85vw, 340px);
+  }
+  .board {
     gap: 0.75rem;
     padding: 0.25rem 1rem 0.75rem;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));

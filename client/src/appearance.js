@@ -83,6 +83,20 @@ export function folderDoneMarks(folder, folders, spaceDoneMarks = true) {
   return spaceDoneMarks;
 }
 
+/** Whether board columns grow to fill the row (`true`) or stay a fixed width (`false`); null → parent or default. */
+export function folderColumnFill(folder, folders, defaultFill = true) {
+  const path = folderPath(folder, folders);
+  for (let i = path.length - 1; i >= 0; i -= 1) {
+    if (typeof path[i].columnFill === 'boolean') return path[i].columnFill;
+  }
+  return defaultFill;
+}
+
+/** CSS class for the column grid when columns are fixed-width. */
+export function boardColumnsClass(folder, folders) {
+  return folder && !folderColumnFill(folder, folders) ? 'board-columns-fixed' : '';
+}
+
 /** Menu items (see ContextMenu) that set the card's cover colour. */
 export const cardColorItems = (card) => [
   { label: 'Без цвета', swatch: 'none', active: !card.color, run: () => updateCard(card.id, { color: null }) },

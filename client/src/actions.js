@@ -433,6 +433,12 @@ export async function setFolderDoneMarks(id, doneMarks) {
   requestSync();
 }
 
+/** Columns fill the board width (`true`) or stay fixed (`false`); `null` takes the parent's. */
+export async function setFolderColumnFill(id, columnFill) {
+  await update('folder', id, { columnFill });
+  requestSync();
+}
+
 /** Swaps the folder with its neighbour among the folders of the same parent; `direction` is -1 (up) or 1 (down). */
 export async function reorderFolder(id, direction) {
   await db.transaction('rw', db.folders, async () => {

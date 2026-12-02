@@ -72,10 +72,12 @@ export const SCHEMAS = {
       background: (v) => optionalKey(v) || (typeof v === 'string' && /^file-[0-9a-f-]{36}$/.test(v)),
       // Cards can be marked done (as Trello's); null → as the parent, on at the top.
       doneMarks: (v) => v === null || boolean(v),
+      // Column grid: true → stretch across the board; false → fixed width; null → as the parent.
+      columnFill: (v) => v === null || boolean(v),
     },
     defaults: {
       parentId: null, columnSetId: null, name: '', position: 0, deleted: false, hidden: false, background: null,
-      doneMarks: null,
+      doneMarks: null, columnFill: null,
     },
     textFields: [],
     deleteConflicts: false,
