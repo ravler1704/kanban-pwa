@@ -527,7 +527,7 @@ export default function App() {
     if (!folder) return;
     setEditingColumns({ folderId, setId: model.setIdOf(folder) });
   };
-  const columnEditFor = (folderId) => (canEditColumns && usable.includes(tree.byId.get(folderId)) ? {
+  const columnEditFor = (folderId) => (canEditColumns && usable.some((f) => f.id === folderId) ? {
     setId: model.setIdOf(tree.byId.get(folderId)),
     columns: model.columnsOfFolder(folderId),
     onSetSettings: () => openColumnSettings(folderId),

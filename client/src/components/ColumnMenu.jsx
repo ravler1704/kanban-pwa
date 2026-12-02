@@ -37,7 +37,18 @@ function NameDialog({ title, value, submitLabel, onSave, onClose }) {
 /** Deleting a column that still has cards: they move to the chosen column. */
 function DeleteColumnDialog({ column, count, columns, onClose }) {
   const others = columns.filter((c) => c.id !== column.id);
-  const [targetId, setTargetId] = useState(others[0].id);
+  const [targetId, setTargetId] = useState(() => others[0]?.id ?? '');
+
+  if (!others.length) {
+    return (
+      <Modal title="Удалить колонку" onClose={onClose}>
+        <p>Нельзя удалить колонку, пока это единственная на доске.</p>
+        <div className="actions">
+          <button type="button" className="btn btn-primary" onClick={onClose}>Понятно</button>
+        </div>
+      </Modal>
+    );
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -87,11 +98,19 @@ export default function ColumnMenu({
   const closeDialog = () => setDialog(null);
   const columns = edit?.columns ?? [];
   const index = columns.findIndex((c) => c.id === column.id);
-  const sole = columns.length === 1;
+  const inSet = index >= 0;
+  const sole = !inSet || columns.length <= 1;
 
   async function remove() {
     const count = await countColumnCards(column.id);
-    if (count > 0) return setDialog({ kind: 'delete', count });
+    if (count > 0) {
+      const others = columns.filter((c) => c.id !== column.id);
+      if (!others.length) {
+        alert('Нельзя удалить единственную колонку на доске.');
+        return;
+      }
+      return setDialog({ kind: 'delete', count, columns });
+    }
     if (confirm(`Удалить колонку «${column.name}»?`)) await deleteColumn(column.id, null);
     return null;
   }
@@ -177,7 +196,8 @@ export default function ColumnMenu({
           onSave={(name) => insertColumn(edit.setId, name, dialog.at)} onClose={closeDialog} />
       )}
       {dialog?.kind === 'delete' && (
-        <DeleteColumnDialog column={column} count={dialog.count} columns={columns} onClose={closeDialog} />
+        <DeleteColumnDialog column={column} count={dialog.count} columns={dialog.columns ?? columns}
+          onClose={closeDialog} />
       )}
       {dialog?.kind === 'wip' && edit && (
         <WipLimitDialog column={column} onSave={(limit) => setColumnWipLimit(column.id, limit)}

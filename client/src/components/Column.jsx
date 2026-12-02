@@ -173,7 +173,7 @@ export default function Column({
   function handleDrop(e) {
     e.preventDefault();
     if (draggedColumnId) {
-      const ids = edit.columns.map((c) => c.id).filter((id) => id !== draggedColumnId);
+      const ids = (edit?.columns ?? []).map((c) => c.id).filter((id) => id !== draggedColumnId);
       moveColumnTo(draggedColumnId, ids.indexOf(column.id) + (columnDrop === 'after' ? 1 : 0));
       draggedColumnId = null;
       setColumnDrop(null);
