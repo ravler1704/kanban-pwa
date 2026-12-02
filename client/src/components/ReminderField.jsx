@@ -206,31 +206,43 @@ export default function ReminderField({ value, onChange, onCollapse, inTabs = fa
     onChange(next);
     if (!inTabs && !next.length) onCollapse?.();
   };
+  const label = value.length > 1 ? 'Напоминания' : 'Напоминание';
+
   return (
     <div className="field">
-      <span className="field-label">{value.length > 1 ? 'Напоминания' : 'Напоминание'}</span>
-      <ul className="reminder-list">
-        {value.map((r, i) => (
-          <li key={`${r.at}-${r.repeat}-${i}`} className="reminder-input">
-            {readOnly ? (
-              <span className={`reminder-value-static${!r.repeat && r.at < now ? ' reminder-past' : ''}`}>
-                {r.repeat && <RepeatIcon />}
-                {reminderText(r, now)}
-              </span>
-            ) : (
-              <button type="button" aria-haspopup="dialog" onClick={() => setEditing(i)}
-                className={`select reminder-value${!r.repeat && r.at < now ? ' reminder-past' : ''}`}>
-                {r.repeat && <RepeatIcon />}
-                {reminderText(r, now)}
-              </button>
-            )}
-            {!readOnly && <button type="button" className="btn btn-small" onClick={() => remove(i)}>Убрать</button>}
-          </li>
-        ))}
-      </ul>
-      {!readOnly && value.length < MAX_REMINDERS && (
+      <span className="field-label">{label}</span>
+      {!readOnly && !value.length && (
+        <div className="reminder-input">
+          <button type="button" aria-haspopup="dialog" className="select reminder-value"
+            onClick={() => setEditing('new')}>
+            Не задано
+          </button>
+        </div>
+      )}
+      {value.length > 0 && (
+        <ul className="reminder-list">
+          {value.map((r, i) => (
+            <li key={`${r.at}-${r.repeat}-${i}`} className="reminder-input">
+              {readOnly ? (
+                <span className={`reminder-value-static${!r.repeat && r.at < now ? ' reminder-past' : ''}`}>
+                  {r.repeat && <RepeatIcon />}
+                  {reminderText(r, now)}
+                </span>
+              ) : (
+                <button type="button" aria-haspopup="dialog" onClick={() => setEditing(i)}
+                  className={`select reminder-value${!r.repeat && r.at < now ? ' reminder-past' : ''}`}>
+                  {r.repeat && <RepeatIcon />}
+                  {reminderText(r, now)}
+                </button>
+              )}
+              {!readOnly && <button type="button" className="btn btn-small" onClick={() => remove(i)}>Убрать</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!readOnly && value.length > 0 && value.length < MAX_REMINDERS && (
         <button type="button" className="btn btn-small reminder-add" onClick={() => setEditing('new')}>
-          {value.length ? 'Ещё напоминание' : 'Добавить напоминание'}
+          Ещё напоминание
         </button>
       )}
       {editing !== null && createPortal(
