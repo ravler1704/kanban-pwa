@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { authState } from '../auth.js';
-import { folderIdsOf, peopleStore, personName } from '../people.js';
+import { folderIdsOf, isBoardMember, peopleStore, personName } from '../people.js';
 import Avatar from './Avatar.jsx';
 import { SEARCH_FROM, SearchField } from './FolderFilter.jsx';
 import Modal from './Modal.jsx';
@@ -19,8 +19,11 @@ export function useBoardPeople() {
   return { people: list, meId: me?.id ?? null };
 }
 
-/** { id, name, picture } of the user id; people no longer on the board keep a placeholder. */
-export const personOf = (people, id) => people.find((p) => p.id === id) ?? { id, name: 'Бывший участник' };
+/** Profile by user id; missing entries are treated as former participants. */
+export const personOf = (people, id) => people.find((p) => p.id === id)
+  ?? { id, name: null, email: null, picture: null, alumni: true };
+
+const ALUMNI_HINT = 'Участник больше не имеет доступа к доске';
 
 /** «Я» for the signed-in user, else the name. */
 export const personLabel = (person, meId) => (person.id === meId ? 'Я' : personName(person));
@@ -45,8 +48,9 @@ export function PersonPicker({ people, meId, value, hint, onPick }) {
                 <Avatar user={p} size={28} />
                 <span className="fp-text">
                   <span className="fp-name">{personLabel(p, meId)}</span>
-                  {p.id === meId ? <span className="fp-meta">{personName(p)}</span>
-                    : p.email && p.name && <span className="fp-meta">{p.email}</span>}
+                  {p.alumni ? <span className="fp-meta">Больше не в доске</span>
+                    : p.id === meId ? <span className="fp-meta">{personName(p)}</span>
+                      : p.email && p.name && <span className="fp-meta">{p.email}</span>}
                 </span>
                 {chosen && <span className="fp-check"><CheckIcon /></span>}
               </button>
@@ -73,7 +77,7 @@ function PersonDialog({ title, people, meId, value, hint, onPick, onClose }) {
 /** One person field in the card modal tab (author or assignee). */
 export function CardPersonTab({ folderId, authorId, assigneeId, mode, onAuthor, onAssignee, readOnly }) {
   const { people, meId } = useBoardPeople();
-  const sees = people.filter((p) => p.owner || p.id === meId || folderIdsOf(p).includes(folderId));
+  const sees = people.filter((p) => isBoardMember(p) && (p.owner || p.id === meId || folderIdsOf(p).includes(folderId)));
   const holderId = assigneeId || authorId;
   const current = mode === 'author' ? authorId : holderId;
   const options = (id) => (id && !sees.some((p) => p.id === id) ? [...sees, personOf(people, id)] : sees);
@@ -95,6 +99,7 @@ export function CardPersonTab({ folderId, authorId, assigneeId, mode, onAuthor, 
 }
 
 function PersonChip({ label, person, meId, onClick }) {
+  const hint = person.alumni ? ALUMNI_HINT : undefined;
   const content = (
     <>
       <span className="cp-label">{label}</span>
@@ -103,8 +108,8 @@ function PersonChip({ label, person, meId, onClick }) {
     </>
   );
   return onClick
-    ? <button type="button" className="cp-chip" aria-haspopup="dialog" onClick={onClick}>{content}</button>
-    : <span className="cp-chip">{content}</span>;
+    ? <button type="button" className="cp-chip" title={hint} aria-haspopup="dialog" onClick={onClick}>{content}</button>
+    : <span className="cp-chip" title={hint}>{content}</span>;
 }
 
 /**
@@ -114,7 +119,7 @@ function PersonChip({ label, person, meId, onClick }) {
 export default function CardPeople({ folderId, authorId, assigneeId, onAuthor, onAssignee }) {
   const { people, meId } = useBoardPeople();
   const [picking, setPicking] = useState(null);
-  const sees = people.filter((p) => p.owner || p.id === meId || folderIdsOf(p).includes(folderId));
+  const sees = people.filter((p) => isBoardMember(p) && (p.owner || p.id === meId || folderIdsOf(p).includes(folderId)));
   const holderId = assigneeId || authorId;
   const options = (current) => (current && !sees.some((p) => p.id === current) ? [...sees, personOf(people, current)] : sees);
   if (!authorId && !onAuthor) return null;

@@ -79,7 +79,7 @@ export default function ListView({ cards, query = '', folders, targets = folders
     .filter(({ folder }) => writable.has(folder.id))
     .map(({ folder, depth }) => ({ value: folder.id, label: `${'\u00a0\u00a0'.repeat(depth)}${folder.name}` }));
   const peopleOf = (card, current) => {
-    const sees = people.filter((p) => p.owner || p.id === meId || folderIdsOf(p).includes(card.folderId));
+    const sees = people.filter((p) => !p.alumni && (p.owner || p.id === meId || folderIdsOf(p).includes(card.folderId)));
     const list = current && !sees.some((p) => p.id === current) ? [...sees, personOf(people, current)] : sees;
     return list.map((p) => ({ value: p.id, label: personLabel(p, meId) }));
   };

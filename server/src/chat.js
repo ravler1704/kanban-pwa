@@ -1,6 +1,6 @@
 import {
   addDm, boardOwner, changeDm, chatReadsByOthers, clearDm, contactIds, dmConversations, dmReadAt, dmThread, markChatRead, folderInvitees, folderUsers, getDm, getRecord,
-  liveFolderIds, markDmRead, userProfile,
+  liveFolderIds, markDmRead, peopleOnCards, userProfile,
 } from './db.js';
 import { broadcast, notifyUser } from './events.js';
 import { validImages } from './imageList.js';
@@ -29,7 +29,10 @@ export const preview = (text, images = []) => {
   return plain.length > 200 ? `${plain.slice(0, 199)}…` : plain;
 };
 
-/** Who sees the folders of the board: [{ id, name, email, picture, owner, folders }]. */
+/**
+ * Active members and people on cards who no longer have folder access
+ * (`alumni: true` — name for author/assignee, not shown in the participants bar).
+ */
 function boardPeople(owner, access) {
   const folders = access ? [...access.folders] : liveFolderIds(owner);
   const ownerId = boardOwner(owner);
@@ -48,7 +51,14 @@ function boardPeople(owner, access) {
       if (!add(user).folders.includes(folder)) add(user).folders.push(folder);
     }
   }
-  return [...people.values()];
+  const list = [...people.values()];
+  const known = new Set(list.map((p) => p.id));
+  for (const id of peopleOnCards(owner, folders)) {
+    if (known.has(id)) continue;
+    list.push({ ...userProfile(id), owner: false, folders: [], alumni: true });
+    known.add(id);
+  }
+  return list;
 }
 
 /** Routes expect `req.user` (set by requireAuth); /api/people also `req.owner` and `req.access`. */

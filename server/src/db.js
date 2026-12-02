@@ -954,6 +954,25 @@ export function boardMemberEmails(board) {
   return db.prepare('SELECT DISTINCT email FROM folder_members WHERE board = ?').all(board).map((r) => r.email);
 }
 
+/** User ids that appear as author or assignee on cards in `folderIds` (not wiped). */
+export function peopleOnCards(owner, folderIds) {
+  const folders = [...new Set(folderIds)];
+  if (!folders.length) return [];
+  const inList = folders.map(() => '?').join(',');
+  const sql = `
+    SELECT DISTINCT uid FROM (
+      SELECT json_extract(data, '$.authorId') AS uid FROM records
+      WHERE owner = ? AND type = 'card' AND COALESCE(json_extract(data, '$.purged'), 0) = 0
+        AND json_extract(data, '$.folderId') IN (${inList})
+      UNION
+      SELECT json_extract(data, '$.assigneeId') AS uid FROM records
+      WHERE owner = ? AND type = 'card' AND COALESCE(json_extract(data, '$.purged'), 0) = 0
+        AND json_extract(data, '$.folderId') IN (${inList})
+    ) WHERE uid IS NOT NULL AND length(uid) > 0
+  `;
+  return db.prepare(sql).all(owner, ...folders, owner, ...folders).map((r) => r.uid);
+}
+
 /** { id, name, email, picture } from the user's first linked account. */
 export function userProfile(userId) {
   const p = selectOwnerProfile.get(userId);

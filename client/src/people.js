@@ -42,7 +42,10 @@ export async function refreshPeople({ force = false } = {}) {
   }
 }
 
-export const personName = (p) => p?.name || p?.email || 'Без имени';
+export const personName = (p) => p?.name || p?.email || (p?.alumni ? 'Бывший участник' : 'Без имени');
+
+/** Current folder access (not a card-only «alumni» profile from /api/people). */
+export const isBoardMember = (p) => Boolean(p) && !p.alumni;
 
 /** Ids of the folders the person sees (older servers sent `projects` and `spaces`). */
 export const folderIdsOf = (p) => p?.folders ?? [...(p?.projects ?? []), ...(p?.spaces ?? [])];
