@@ -1536,26 +1536,94 @@ a.link { color: var(--accent); overflow-wrap: anywhere; }
 .field-adds { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .btn.field-add { border-style: dashed; background: none; color: var(--muted); font-size: 0.85rem; }
 .card-extra-tabs { display: flex; flex-direction: column; gap: 0.75rem; }
-.card-tabs { flex-wrap: nowrap; margin-bottom: 0; }
-.card-tabs .tab { flex: 1 1 auto; min-width: 0; font-size: 0.82rem; padding: 0.4rem 0.45rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
-.card-tab-badge {
-  font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
-  color: var(--muted); background: var(--bg); border-radius: 6px; padding: 0.05rem 0.35rem;
-}
-.tab-active .card-tab-badge { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
-.card-tab-panel {
-  min-height: 10rem;
-  padding: 0.85rem;
+.card-extra-tabs--side {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  min-height: min(22rem, 55vh);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
+  overflow: hidden;
   background: var(--bg);
 }
+.card-tab-rail {
+  flex: none;
+  width: 10.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.4rem;
+  background: color-mix(in srgb, var(--bg) 65%, var(--panel));
+  border-right: 1px solid var(--border);
+}
+.card-tab-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.55rem;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.card-tab-item:hover { color: var(--text); background: color-mix(in srgb, var(--muted) 10%, transparent); }
+.card-tab-item-active, .card-tab-item-active:hover {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.card-tab-icon { flex: none; opacity: 0.85; }
+.card-tab-item-active .card-tab-icon { color: var(--accent); opacity: 1; }
+.card-tab-label { flex: 1; min-width: 0; line-height: 1.2; }
+.card-tab-badge {
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 0.05rem 0.35rem;
+}
+.card-tab-item-active .card-tab-badge {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+}
+.card-tab-panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 10rem;
+  padding: 0.85rem 1rem;
+  overflow: auto;
+  background: var(--card);
+}
 .card-tab-panel .field { margin: 0; }
-.card-tab-panel .field textarea { min-height: 9rem; }
+.card-tab-panel .field textarea { min-height: 7rem; }
+.card-main-panel, .card-main-fields { display: flex; flex-direction: column; gap: 0.8rem; }
+.card-view-meta { margin: 0 0 0.25rem; }
 .card-tab-empty { margin: 0; font-size: 0.9rem; line-height: 1.45; }
 .card-tab-readonly { white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
 .attachments-actions-tab { margin-bottom: 0.65rem; }
 .reminder-value-static { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+@media (max-width: 520px) {
+  .card-extra-tabs--side { flex-direction: column; min-height: 0; }
+  .card-tab-rail {
+    flex-direction: row;
+    width: 100%;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 0.35rem;
+  }
+  .card-tab-item { width: auto; flex: 1 0 auto; min-width: 7.5rem; }
+  .card-tab-label { white-space: nowrap; }
+}
 .reminder-input .reminder-value {
   display: flex; align-items: center; gap: 0.35rem; flex: 1; min-width: 0; text-align: left; cursor: pointer;
 }
@@ -1727,6 +1795,7 @@ a.btn { display: inline-block; text-decoration: none; }
   max-height: 90vh;
   overflow-y: auto;
 }
+.modal.card-modal { width: min(720px, 100%); }
 .modal h3 { margin-top: 0; }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
 .modal-close { flex: none; width: 2.25rem; height: 2.25rem; padding: 0; }

@@ -3,6 +3,7 @@ import { createCard } from '../actions.js';
 import { makeReminder } from '../reminders.js';
 import CardExtraFields from './CardExtraFields.jsx';
 import CardPeople, { useBoardPeople } from './CardPeople.jsx';
+import DescriptionField from './DescriptionField.jsx';
 import FolderSelect from './FolderSelect.jsx';
 import Modal from './Modal.jsx';
 import TitleField from './TitleField.jsx';
@@ -52,27 +53,30 @@ export default function NewCardDialog({
   }
 
   return (
-    <Modal title="Новая карточка" onClose={onClose}>
+    <Modal title="Новая карточка" onClose={onClose} className="card-modal">
       <form className="editor" onSubmit={submit}>
-        <TitleField value={title} onChange={setTitle} />
         <CardExtraFields
-          description={description}
-          onDescription={setDescription}
+          title={title}
           reminders={reminders}
           onReminders={setReminders}
           dueAt={dueAt}
           onDueAt={setDueAt}
-          descriptionRows={4}
+          main={(
+            <div className="card-main-fields">
+              <TitleField value={title} onChange={setTitle} />
+              <DescriptionField value={description} onChange={setDescription} inTabs rows={4} />
+              <FolderSelect folders={folders} value={folderId} onChange={setFolderId} />
+              <label className="field">
+                <span className="field-label">Колонка</span>
+                <select className="select" value={columnId} onChange={(e) => setColumnId(e.target.value)}>
+                  {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <CardPeople folderId={folderId} authorId={authorId ?? meId} assigneeId={assigneeId}
+                onAuthor={setAuthorId} onAssignee={setAssigneeId} />
+            </div>
+          )}
         />
-        <FolderSelect folders={folders} value={folderId} onChange={setFolderId} />
-        <label className="field">
-          <span className="field-label">Колонка</span>
-          <select className="select" value={columnId} onChange={(e) => setColumnId(e.target.value)}>
-            {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-        <CardPeople folderId={folderId} authorId={authorId ?? meId} assigneeId={assigneeId}
-          onAuthor={setAuthorId} onAssignee={setAssigneeId} />
         <div className="actions">
           <span className="spacer" />
           <button type="button" className="btn" onClick={onClose}>Отмена</button>

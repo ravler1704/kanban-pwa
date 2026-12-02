@@ -10,14 +10,13 @@ import { DoneButton } from './Card.jsx';
 import CardExtraFields from './CardExtraFields.jsx';
 import CardPeople from './CardPeople.jsx';
 import Comments from './Comments.jsx';
+import DescriptionField from './DescriptionField.jsx';
 import Markdown from './Markdown.jsx';
 import Modal from './Modal.jsx';
 import FolderSelect from './FolderSelect.jsx';
 import { matchColumn } from '../columnSets.js';
 import { folderPathName } from '../folders.js';
 import { cardReminders } from '../reminders.js';
-import { describeDeadline } from '../deadlines.js';
-import { reminderText } from './ReminderField.jsx';
 import TitleField from './TitleField.jsx';
 import { moveBlockedMessage } from '../dependencies.js';
 
@@ -49,22 +48,11 @@ function CardView({ card, columnsOfFolder, folders, cardsForDeps, onOpenCard, on
   const folder = folders.find((f) => f.id === card.folderId);
   const doneMarks = useContext(DoneMarks)(card);
   return (
-    <Modal title={card.number ? `Карточка #${card.number}` : 'Карточка'} onClose={onClose}
+    <Modal title={card.number ? `Карточка #${card.number}` : 'Карточка'} onClose={onClose} className="card-modal"
       headerEnd={card.done && doneMarks && <DoneButton card={card} readOnly className="modal-done-btn" />}>
       <div className="editor card-view">
-        <h3 className="card-view-title">
-          {card.title ? <Markdown text={card.title} inline /> : <em className="muted">Без названия</em>}
-        </h3>
-        <p className="muted">
-          {[column?.name, folder && folderPathName(folder, folders)].filter(Boolean).join(' · ')}
-          {card.dueAt != null && ` · дедлайн: ${describeDeadline(card.dueAt)}`}
-          {cardReminders(card).length > 0
-            && ` · напоминания: ${cardReminders(card).map((r) => reminderText(r)).join('; ')}`}
-        </p>
-        <CardPeople folderId={card.folderId} authorId={card.authorId} assigneeId={card.assigneeId} />
         <CardExtraFields
-          description={card.description ?? ''}
-          onDescription={() => {}}
+          title={card.title ?? ''}
           reminders={cardReminders(card)}
           onReminders={() => {}}
           dueAt={card.dueAt ?? null}
@@ -72,6 +60,20 @@ function CardView({ card, columnsOfFolder, folders, cardsForDeps, onOpenCard, on
           cardsForDeps={cardsForDeps}
           onOpenCard={onOpenCard}
           readOnly
+          main={(
+            <>
+              <h3 className="card-view-title">
+                {card.title ? <Markdown text={card.title} inline /> : <em className="muted">Без названия</em>}
+              </h3>
+              <p className="muted card-view-meta">
+                {[column?.name, folder && folderPathName(folder, folders)].filter(Boolean).join(' · ')}
+              </p>
+              {card.description?.trim()
+                ? <div className="card-tab-readonly"><Markdown text={card.description} /></div>
+                : <p className="muted card-tab-empty">Нет описания.</p>}
+              <CardPeople folderId={card.folderId} authorId={card.authorId} assigneeId={card.assigneeId} />
+            </>
+          )}
         />
         <CardComments card={card} />
         <div className="actions">
@@ -159,7 +161,7 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
   }
 
   return (
-    <Modal title={card.number ? `Карточка #${card.number}` : 'Карточка'} onClose={onClose}
+    <Modal title={card.number ? `Карточка #${card.number}` : 'Карточка'} onClose={onClose} className="card-modal"
       headerEnd={doneMarks && <DoneButton card={card} readOnly={card.conflict} className="modal-done-btn" />}>
       <form className="editor" onSubmit={save}>
         {changedRemotely && (
@@ -168,18 +170,8 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
             пересекающиеся правки попадут в окно разрешения конфликта.
           </p>
         )}
-        <TitleField value={title} onChange={setTitle} />
-        {folderId !== INBOX_ID && (
-          <label className="field">
-            <span className="field-label">Статус</span>
-            <select className="select" value={columnId} onChange={(e) => setColumnId(e.target.value)}>
-              {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-        )}
         <CardExtraFields
-          description={description}
-          onDescription={setDescription}
+          title={title}
           reminders={reminders}
           onReminders={setReminders}
           dueAt={dueAt}
@@ -187,19 +179,33 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
           card={card}
           cardsForDeps={cardsForDeps}
           onOpenCard={onOpenCard}
+          main={(
+            <div className="card-main-fields">
+              <TitleField value={title} onChange={setTitle} />
+              {folderId !== INBOX_ID && (
+                <label className="field">
+                  <span className="field-label">Статус</span>
+                  <select className="select" value={columnId} onChange={(e) => setColumnId(e.target.value)}>
+                    {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </label>
+              )}
+              <DescriptionField value={description} onChange={setDescription} inTabs rows={6} />
+              {inbox ? (
+                <FolderSelect folders={folders} value={folderId === INBOX_ID ? '' : folderId} topLabel="Входящие"
+                  onChange={(next) => changeFolder(next || INBOX_ID)} />
+              ) : <FolderSelect folders={folders} value={folderId} onChange={changeFolder} />}
+              {otherSet && folderId !== INBOX_ID && card.folderId !== INBOX_ID && (
+                <p className="notice">
+                  У этой доски другой набор колонок — проверьте статус, в который попадёт карточка.
+                </p>
+              )}
+              <CardPeople folderId={folderId} authorId={authorId} assigneeId={assigneeId}
+                onAuthor={setAuthorId} onAssignee={setAssigneeId} />
+              {folderId !== INBOX_ID && <ColorField value={color} onChange={setColor} />}
+            </div>
+          )}
         />
-        {inbox ? (
-          <FolderSelect folders={folders} value={folderId === INBOX_ID ? '' : folderId} topLabel="Входящие"
-            onChange={(next) => changeFolder(next || INBOX_ID)} />
-        ) : <FolderSelect folders={folders} value={folderId} onChange={changeFolder} />}
-        {otherSet && folderId !== INBOX_ID && card.folderId !== INBOX_ID && (
-          <p className="notice">
-            У этой доски другой набор колонок — проверьте статус, в который попадёт карточка.
-          </p>
-        )}
-        <CardPeople folderId={folderId} authorId={authorId} assigneeId={assigneeId}
-          onAuthor={setAuthorId} onAssignee={setAssigneeId} />
-        {folderId !== INBOX_ID && <ColorField value={color} onChange={setColor} />}
         <div className="actions">
           <button type="button" className="btn btn-labeled" onClick={remove}>
             <ButtonIcon path={ICONS.archive} />Архивировать
