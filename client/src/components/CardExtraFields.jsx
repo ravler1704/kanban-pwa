@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { checklistItems } from '../checklist.js';
+import { describeDeadline } from '../deadlines.js';
 import { dependsOnOf } from '../dependencies.js';
 import { uploadStore } from '../files.js';
 import { CARD_TAB_ICONS } from '../menuIcons.js';
@@ -18,30 +19,36 @@ function TabIcon({ path }) {
   );
 }
 
-function tabBadge(id, { title, reminders, dueAt, card, uploading }) {
-  if (id === 'main') return (title?.trim()) ? '•' : null;
-  if (!card && id !== 'reminders' && id !== 'deadline') return null;
+/** Short line under the label, like the filter fields' `picker-value`. */
+function tabSummary(id, { title, reminders, dueAt, card, uploading }) {
+  const clip = (s, n = 36) => {
+    const t = s.trim();
+    return t.length > n ? `${t.slice(0, n)}…` : t;
+  };
   switch (id) {
+    case 'main':
+      return title?.trim() ? clip(title) : 'Без названия';
     case 'reminders':
-      return reminders.length > 0 ? String(reminders.length) : null;
+      return reminders.length ? `${reminders.length} шт.` : 'Не заданы';
     case 'deadline':
-      return dueAt != null ? '✓' : null;
+      return dueAt != null ? describeDeadline(dueAt) : 'Не задан';
     case 'checklist': {
       const items = checklistItems(card);
-      if (!items.length) return null;
+      if (!items.length) return 'Пусто';
       const done = items.filter((i) => i.done).length;
-      return `${done}/${items.length}`;
+      return `${done} из ${items.length}`;
     }
     case 'dependencies': {
       const n = dependsOnOf(card).length;
-      return n > 0 ? String(n) : null;
+      return n ? `${n} шт.` : 'Нет';
     }
     case 'files': {
-      const n = card.attachments?.length ?? 0;
-      return n > 0 ? String(n) : uploading ? '…' : null;
+      const n = card?.attachments?.length ?? 0;
+      if (n) return `${n} шт.`;
+      return uploading ? 'Загрузка…' : 'Нет';
     }
     default:
-      return null;
+      return '';
   }
 }
 
@@ -95,26 +102,30 @@ export default function CardExtraFields({
 
   return (
     <div className="card-extra-tabs card-extra-tabs--side">
-      <div className="card-tab-rail" role="tablist" aria-label="Разделы карточки">
+      <div className="filters-dialog-list card-tab-rail" role="tablist" aria-label="Разделы карточки">
         {tabs.map((t) => {
-          const badge = tabBadge(t.id, props);
+          const on = tab === t.id;
           return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`card-tab-item ${tab === t.id ? 'card-tab-item-active' : ''}`}
-              onClick={() => setTab(t.id)}
-            >
-              <TabIcon path={t.icon} />
-              <span className="card-tab-label">{t.label}</span>
-              {badge != null && <span className="card-tab-badge">{badge}</span>}
-            </button>
+            <div key={t.id} className="field folder-filter card-section-field">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={on}
+                className={`select folder-field card-section-btn${on ? ' card-section-on' : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                <span className="picker-label">{t.label}</span>
+                <span className="picker-value card-section-value">
+                  <TabIcon path={t.icon} />
+                  <span className="card-section-summary">{tabSummary(t.id, props)}</span>
+                </span>
+              </button>
+            </div>
           );
         })}
       </div>
-      <div className="card-tab-panel" role="tabpanel">
+      <div className="card-tab-panel filter-screen" role="tabpanel">
+        <div className="card-tab-screen">
         {tab === 'main' && <div className="card-main-panel">{main}</div>}
         {tab === 'reminders' && (
           readOnly && !reminders.length
@@ -135,6 +146,7 @@ export default function CardExtraFields({
         {tab === 'files' && card && (panelEmpty('files') ?? (
           <Attachments card={card} readOnly={readOnly} inTabs />
         ))}
+        </div>
       </div>
     </div>
   );
