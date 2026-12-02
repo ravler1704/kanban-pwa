@@ -913,8 +913,8 @@ export default function App() {
       {boardMenu && <ContextMenu x={boardMenu.x} y={boardMenu.y} items={boardMenuItems} onClose={() => setBoardMenu(null)} />}
 
       {openCard && (openCard.conflict
-        ? <ConflictDialog card={openCard} onClose={() => setOpenCardId(null)} />
-        : <CardEditor card={openCard} columnsOfFolder={model.columnsOfFolder} folders={usable} inbox={inboxOn}
+        ? <ConflictDialog key={openCard.id} card={openCard} onClose={() => setOpenCardId(null)} />
+        : <CardEditor key={openCard.id} card={openCard} columnsOfFolder={model.columnsOfFolder} folders={usable} inbox={inboxOn}
           cardsForDeps={cardsForDeps} onOpenCard={setOpenCardId} readOnly={readOnly} onClose={() => setOpenCardId(null)} />)}
 
       {chat !== null && !publicToken && (
