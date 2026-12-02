@@ -36,11 +36,7 @@ export default function PerFolderBoard({
               style={columns.length ? { '--tracks': tracks } : undefined}>
               {!columns.length ? (
                 setId && edit ? (
-                  <AddFirstColumn
-                    setId={setId}
-                    onOpenColumns={edit.onSetSettings}
-                    className="board-add-column--lane"
-                  />
+                  <AddFirstColumn setId={setId} className="board-add-column--lane" />
                 ) : <p className="muted">На доске нет колонок.</p>
               ) : columns.map((col, colIndex) => (
                 <Column

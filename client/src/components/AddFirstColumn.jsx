@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { createColumn } from '../actions.js';
+import { PlusIcon } from './FolderBar.jsx';
 
 /**
- * Inline prompt on an empty board: name the first column and add it in one step.
+ * One field on an empty board, the same shape as adding a card: type a name, press +.
+ * Several columns at once stay in the board menu («Колонки…»).
  */
-export default function AddFirstColumn({ setId, onOpenColumns, className = '' }) {
+export default function AddFirstColumn({ setId, className = '' }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const value = name.trim();
 
   async function submit(e) {
     e.preventDefault();
-    const value = name.trim();
     if (!value || !setId || busy) return;
     setBusy(true);
     try {
@@ -24,28 +26,27 @@ export default function AddFirstColumn({ setId, onOpenColumns, className = '' })
   }
 
   return (
-    <div className={`board-add-column ${className}`.trim()}>
-      <p className="board-add-column-title">Пока нет колонок</p>
-      <p className="muted board-add-column-hint">Добавьте первую — с неё начнутся карточки.</p>
-      <form className="board-add-column-form" onSubmit={submit}>
+    <form className={`column board-add-column ${className}`.trim()} onSubmit={submit}>
+      <div className="add-card">
         <input
-          className="manage-input"
           value={name}
           maxLength={100}
-          placeholder="Название колонки"
-          aria-label="Название первой колонки"
+          placeholder="+ Новая колонка"
+          aria-label="Новая колонка"
           onChange={(e) => setName(e.target.value)}
           autoFocus
+          disabled={busy}
         />
-        <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}>
-          {busy ? 'Добавляем…' : 'Добавить колонку'}
+        <button
+          type="submit"
+          className={`btn btn-small btn-icon-only add-card-btn${value ? ' btn-primary' : ''}`}
+          disabled={busy}
+          title="Добавить колонку"
+          aria-label="Добавить колонку"
+        >
+          <PlusIcon />
         </button>
-      </form>
-      {onOpenColumns && (
-        <button type="button" className="btn-link board-add-column-link" onClick={onOpenColumns}>
-          Несколько колонок сразу…
-        </button>
-      )}
-    </div>
+      </div>
+    </form>
   );
 }

@@ -866,24 +866,24 @@ body {
   flex: 1;
   min-height: 0;
   display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0.5rem 1.25rem 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+/* .board is a grid and comes later; the empty board is one short field, like a new column. */
+main.board.board-empty,
+.swimlane-cols.board.board-empty {
+  display: flex;
   align-items: flex-start;
   justify-content: flex-start;
-  padding: 1rem 1.25rem 1.5rem;
 }
 .board-add-column {
+  flex: none;
+  align-self: flex-start;
   width: min(100%, 280px);
-  padding: 1rem 1.1rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: var(--shadow);
 }
-.board-add-column-title { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 600; }
-.board-add-column-hint { margin: 0 0 0.85rem; font-size: 0.88rem; }
-.board-add-column-form { display: flex; flex-direction: column; gap: 0.55rem; }
-.board-add-column-link { margin-top: 0.75rem; font-size: 0.85rem; padding: 0; }
-.has-bg .board-add-column { background: rgb(15 23 42 / 0.72); border-color: rgb(255 255 255 / 0.25); }
-.has-bg .board-add-column-title { color: #f8fafc; text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); }
+.swimlane-cols.board.board-empty { min-height: 0; height: auto; }
 
 .board {
   flex: 1;
@@ -1022,6 +1022,8 @@ body {
 }
 .column-colored .count { color: color-mix(in srgb, var(--text) 70%, var(--column-color)); }
 .column-dragover { border-color: var(--accent); }
+.column.board-add-column { border-style: dashed; }
+.has-bg .column.board-add-column { background: rgb(15 23 42 / 0.72); border-color: rgb(255 255 255 / 0.35); }
 .column { position: relative; }
 .column-head h2 { flex: 1; min-width: 0; }
 .column-dragging { opacity: 0.5; }

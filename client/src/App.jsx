@@ -789,10 +789,7 @@ export default function App() {
                   <p className="empty">На доске пока нет колонок.</p>
                 ) : (
                   <main className="board board-empty">
-                    <AddFirstColumn
-                      setId={primaryResolved.setId}
-                      onOpenColumns={() => openColumnSettings(columnSourceFolder.id)}
-                    />
+                    <AddFirstColumn setId={primaryResolved.setId} />
                   </main>
                 )
               ) : multiColumnSets ? (
