@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { authState, deleteAccount, linkAccount, renameUser, signOut, unlinkAccount } from '../auth.js';
+import SavedAccounts from './SavedAccounts.jsx';
 import { APK_URL, INSTALL_PAGE, installStore, platform, PLAY_URL, promptInstall } from '../install.js';
 import { disablePush, enablePush, PUSH_HINTS, pushState } from '../push.js';
 import { openTickets, refreshSupport, supportStore, supportUnread } from '../support.js';
@@ -33,7 +34,7 @@ function useAction() {
   return { busy, error, setError, run };
 }
 
-function SignInTab() {
+function SignInTab({ onClose }) {
   const auth = useSyncExternalStore(authState.subscribe, authState.get);
   const { online } = useSyncExternalStore(syncStatus.subscribe, syncStatus.get);
   const { busy, error, setError, run } = useAction();
@@ -47,6 +48,7 @@ function SignInTab() {
 
   return (
     <div className="manage">
+      <SavedAccounts excludeCurrent disabled={busy || !online} onSwitch={onClose} onError={setError} />
       <h4 className="manage-heading">Привязанные аккаунты</h4>
       <p className="muted account-hint">Вход через любой из них открывает ваше пространство.</p>
       {identities.map((i) => (
@@ -384,7 +386,9 @@ export default function AccountDialog({ onClose, onChat }) {
           ))}
         </div>
       </div>
-      <div role="tabpanel"><Content /></div>
+      <div role="tabpanel">
+        {tab === 'signin' ? <SignInTab onClose={onClose} /> : <Content />}
+      </div>
       {user?.admin ? <ServerAdmin onChat={onChat} /> : (
         <div className="account-support">
           <span className="muted account-hint">Вопрос, ошибка или предложение? Администраторы ответят в чате.</span>

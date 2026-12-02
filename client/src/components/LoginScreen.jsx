@@ -5,6 +5,7 @@ import { getTemplate } from '../templatesApi.js';
 import { INSTALL_PAGE, installStore } from '../install.js';
 import { syncStatus } from '../sync.js';
 import { EmailCodeForm, GoogleButton, YandexButton } from './ProviderButtons.jsx';
+import SavedAccounts from './SavedAccounts.jsx';
 
 export default function LoginScreen({ clientId, yandexClientId, devLogin, emailLogin, notice }) {
   const { online } = useSyncExternalStore(syncStatus.subscribe, syncStatus.get);
@@ -47,6 +48,7 @@ export default function LoginScreen({ clientId, yandexClientId, devLogin, emailL
                 ? `Войдите — после входа создадим доску «${pendingBoard}» в вашем пространстве.`
                 : 'Войдите, чтобы открыть своё пространство.'}
             </p>
+            <SavedAccounts disabled={busy} onError={setError} />
             {clientId && (
               <GoogleButton clientId={clientId} onError={setError}
                 onCredential={(credential) => run(() => signInWithGoogle(credential))} />

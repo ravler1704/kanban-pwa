@@ -588,6 +588,35 @@ body {
 .login-error { color: var(--danger); }
 .btn.login-dev { width: 280px; border-style: dashed; border-radius: 999px; }
 .login-or { color: var(--muted); font-size: 0.85rem; }
+.saved-accounts {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+}
+.saved-accounts-hint { margin: 0; font-size: 0.85rem; }
+.saved-account-row { gap: 0.5rem; }
+.saved-account-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.saved-account-btn:hover:not(:disabled) { border-color: var(--accent); }
+.saved-account-btn:disabled { opacity: 0.55; cursor: default; }
+.saved-account-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.saved-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-account-email { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .email-login { width: 280px; display: flex; flex-direction: column; gap: 0.5rem; text-align: center; }
 .email-login .field { text-align: left; }
 .email-input {

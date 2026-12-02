@@ -72,13 +72,18 @@ function cookieOptions(req) {
   return { httpOnly: true, secure: req.secure, sameSite: 'lax', path: '/' };
 }
 
-function currentSession(req) {
-  const token = readCookie(req, COOKIE);
+function sessionFromToken(token, req) {
   if (!token) return null;
   const session = getSession(hash(token));
   if (!session) return null;
   // Removing an address from the allowed e-mails revokes its sessions immediately.
   if (session.provider === 'dev' ? !devLoginAllowed(req) : !isAllowed(session.email)) return null;
+  return session;
+}
+
+function currentSession(req) {
+  const session = sessionFromToken(readCookie(req, COOKIE), req);
+  if (!session) return null;
   touchUser(session.user_id);
   return session;
 }
@@ -337,7 +342,7 @@ function startSession(req, res, userId, identity) {
   };
   createSession(session);
   res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_TTL_MS });
-  res.json({ user: publicUser({ ...session, user_id: userId }) });
+  res.json({ user: publicUser({ ...session, user_id: userId }), sessionToken: token });
 }
 
 function signIn(req, res, identity) {
@@ -697,5 +702,18 @@ export function registerAuthRoutes(app) {
     if (token) deleteSession(hash(token));
     res.clearCookie(COOKIE, cookieOptions(req));
     res.json({ ok: true });
+  });
+
+  /** Restores a session saved on this device (quick account switch). */
+  app.post('/api/auth/session', (req, res) => {
+    if (!authEnabled) return res.status(404).json({ error: 'auth disabled' });
+    const token = req.body?.token;
+    if (typeof token !== 'string' || token.length > 128) return res.status(400).json({ error: 'invalid token' });
+    const session = sessionFromToken(token, req);
+    if (!session) return res.status(401).json({ error: 'unauthorized' });
+    touchUser(session.user_id);
+    const maxAge = Math.max(0, session.expires_at - Date.now());
+    res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge });
+    res.json({ user: publicUser(session), sessionToken: token });
   });
 }
