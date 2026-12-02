@@ -5,6 +5,7 @@ import { columnModel, matchColumn } from './columnSets.js';
 import { descendants, effectiveColumnSetId, folderColumnSetId, folderTree, liveFolders } from './folders.js';
 import { authState } from './auth.js';
 import { requestSync } from './sync.js';
+import { finishBlockedByChecklist } from './checklist.js';
 import {
   dependsOnOf, finishBlockedMessage, moveBlockedMessage, pendingDependencies,
 } from './dependencies.js';
@@ -640,7 +641,7 @@ export async function setCardDone(id, done) {
     const card = await db.cards.get(id);
     if (card) {
       const { columns, cardById } = await dependencyMaps(card);
-      const msg = finishBlockedMessage(card, columns, cardById);
+      const msg = finishBlockedMessage(card, columns, cardById) ?? finishBlockedByChecklist(card);
       if (msg) {
         alert(msg);
         return;
@@ -657,6 +658,16 @@ export async function setCardDone(id, done) {
 export async function updateCard(id, patch, base = null) {
   await db.transaction('rw', db.cards, () => update('card', id, patch, base));
   requestSync();
+}
+
+/** Replaces checklist; drops «done» while any subtask is still open. */
+export async function setCardChecklist(id, checklist) {
+  const card = await db.cards.get(id);
+  if (!card) return;
+  const items = Array.isArray(checklist) ? checklist : [];
+  const patch = { checklist: items };
+  if (card.done && items.some((i) => i && !i.done)) patch.done = false;
+  return updateCard(id, patch);
 }
 
 /** Updates dependsOn; drops «done» if the card now waits on open dependencies. */

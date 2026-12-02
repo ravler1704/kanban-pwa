@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DoneMarks } from '../doneMarks.js';
-import { updateCard } from '../actions.js';
+import { setCardChecklist } from '../actions.js';
 import { markDone } from './UndoToast.jsx';
 import { cardColor } from '../appearance.js';
 import { usePointerHover } from '../pointerHover.js';
@@ -152,9 +152,8 @@ export function DoneButton({ card, readOnly, className = '' }) {
 
 /** The card's subtasks right on the board; ticking one saves it (unless `readOnly`). */
 function CardChecklist({ card, readOnly }) {
-  const toggle = (id) => updateCard(card.id, {
-    checklist: card.checklist.map((item) => (item.id === id ? { ...item, done: !item.done } : item)),
-  });
+  const toggle = (id) => setCardChecklist(card.id,
+    card.checklist.map((item) => (item.id === id ? { ...item, done: !item.done } : item)));
   return (
     <ul className="card-checklist-list" onClick={(e) => e.stopPropagation()}>
       {card.checklist.map((item) => (

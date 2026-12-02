@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { updateCard } from '../actions.js';
+import { setCardChecklist } from '../actions.js';
 import { newId } from '../db.js';
 
 const MAX_TEXT = 500;
@@ -44,7 +44,7 @@ export default function Checklist({ card, readOnly, onCollapse }) {
   const [editing, setEditing] = useState(null);
   if (readOnly && !items.length) return null;
 
-  const save = (next) => updateCard(card.id, { checklist: next });
+  const save = (next) => setCardChecklist(card.id, next);
   const change = (id, patch) => save(items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
   const remove = (id) => save(items.filter((i) => i.id !== id));
   const add = () => {
