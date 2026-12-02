@@ -1650,9 +1650,8 @@ a.link { color: var(--accent); overflow-wrap: anywhere; }
 }
 .reminder-input .reminder-value svg { flex: none; color: var(--accent); }
 .reminder-past { color: var(--muted); }
-.field:has(.reminder-list) { display: flex; flex-direction: column; gap: 0.4rem; }
-.reminder-list li + li .reminder-value { padding-top: 0.35rem; }
-.reminder-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.reminder-fields { display: flex; flex-direction: column; gap: 0.4rem; }
+.reminder-fields .field { margin: 0; }
 .btn.reminder-add { align-self: flex-start; border-style: dashed; background: none; color: var(--muted); }
 .rem-repeats { display: flex; flex-direction: column; }
 .rem-repeat {
