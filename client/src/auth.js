@@ -57,51 +57,48 @@ async function ensureDeviceToken(user) {
 
 function rememberAccount(user, token) {
   if (!user?.id) return;
+  const prev = accountsSnapshot.find((a) => a.id === user.id);
   const profile = {
     id: user.id,
-    email: user.email ?? null,
-    name: user.name ?? null,
-    picture: user.picture ?? null,
-    token: token ?? null,
+    email: user.email ?? prev?.email ?? null,
+    name: user.name ?? prev?.name ?? null,
+    picture: user.picture ?? prev?.picture ?? null,
+    // Never wipe a stored token unless sign-out explicitly clears it.
+    token: token ?? prev?.token ?? null,
   };
-  const rest = readAccounts().filter((a) => a.id !== user.id);
+  const rest = accountsSnapshot.filter((a) => a.id !== user.id);
   writeAccounts([profile, ...rest]);
 }
 
 function touchSavedAccount(user) {
   if (!user?.id) return;
-  const accounts = readAccounts();
+  const accounts = [...accountsSnapshot];
   const i = accounts.findIndex((a) => a.id === user.id);
-  if (i < 0) {
-    rememberAccount(user, null);
-    return;
-  }
+  if (i < 0) return;
   const prev = accounts[i];
-  accounts[i] = {
+  const row = {
     id: user.id,
     email: user.email ?? prev.email,
     name: user.name ?? prev.name,
     picture: user.picture ?? prev.picture,
-    token: prev.token,
+    token: prev.token ?? null,
   };
-  if (i > 0) {
-    const [row] = accounts.splice(i, 1);
-    accounts.unshift(row);
-  }
+  accounts.splice(i, 1);
+  accounts.unshift(row);
   writeAccounts(accounts);
 }
 
 function forgetSessionToken(userId) {
   if (!userId) return;
-  const accounts = readAccounts();
-  const i = accounts.findIndex((a) => a.id === userId);
+  const i = accountsSnapshot.findIndex((a) => a.id === userId);
   if (i < 0) return;
+  const accounts = [...accountsSnapshot];
   accounts[i] = { ...accounts[i], token: null };
   writeAccounts(accounts);
 }
 
 export function removeSavedAccount(userId) {
-  writeAccounts(readAccounts().filter((a) => a.id !== userId));
+  writeAccounts(accountsSnapshot.filter((a) => a.id !== userId));
 }
 
 const readJson = (key) => {
@@ -156,12 +153,15 @@ export function markSignedOut() {
 }
 
 async function getJson(url) {
-  const res = await fetch(url, { cache: 'no-store' });
+  const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
+let authCheck;
+
 /** Asks the server who we are; keeps the cached state when it is unreachable. */
 export async function checkAuth() {
+  authCheck ??= (async () => {
   try {
     const config = await getJson('/api/auth/config');
     if (config.status !== 200) return;
@@ -177,8 +177,8 @@ export async function checkAuth() {
       const wasSignedOut = state.status !== 'signedIn';
       const { user } = me.body;
       setState({ status: 'signedIn', user });
-      touchSavedAccount(user);
       await ensureDeviceToken(user);
+      touchSavedAccount(user);
       if (currentBoard && ![...(user.boards ?? []), ...(user.spaces ?? [])].some((b) => b.id === currentBoard)) {
         // Signed in as the board's owner, no longer invited to it, or the space was deleted.
         if (currentBoard === user.id) switchBoard(null);
@@ -192,6 +192,8 @@ export async function checkAuth() {
   } catch {
     // Offline: keep what we know.
   }
+  })().finally(() => { authCheck = null; });
+  return authCheck;
 }
 
 /** `credential` is the ID token from Google Identity Services. Throws with a user-facing message. */
@@ -208,6 +210,7 @@ async function postAuth(provider, payload) {
   const res = await fetch(`/api/auth/${provider}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(payload),
   });
   return { status: res.status, body: await res.json().catch(() => ({})) };
@@ -248,7 +251,9 @@ async function signIn(provider, payload) {
   const res = await postAuth(provider, payload);
   if (res.status !== 200) throw authError(res, 'войти');
   rememberAccount(res.body.user, res.body.sessionToken);
-  if (!res.body.sessionToken) await ensureDeviceToken(res.body.user);
+  if (!accountsSnapshot.find((a) => a.id === res.body.user?.id)?.token) {
+    await ensureDeviceToken(res.body.user);
+  }
   setState({ status: 'signedIn', user: res.body.user, notice: null });
   resume();
   refreshPush();
@@ -263,7 +268,8 @@ async function unsyncedCount() {
 /** Opens another user already signed in on this device; the current session stays valid on the server. */
 export async function switchAccount(userId) {
   if (state.user?.id === userId) return true;
-  const entry = readAccounts().find((a) => a.id === userId);
+  await ensureDeviceToken(state.user);
+  const entry = accountsSnapshot.find((a) => a.id === userId);
   if (!entry?.token) throw new Error('Сессия устарела — войдите в этот аккаунт снова.');
   const pending = await unsyncedCount();
   if (pending > 0 && !confirm(
@@ -276,6 +282,7 @@ export async function switchAccount(userId) {
   const res = await fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ token: entry.token }),
   });
   const body = await res.json().catch(() => ({}));

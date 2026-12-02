@@ -336,7 +336,7 @@ function mintSessionToken(session) {
     name: session.name ?? null,
     picture: session.picture ?? null,
     createdAt: now,
-    expiresAt: session.expires_at,
+    expiresAt: session.expires_at ?? Date.now() + SESSION_TTL_MS,
   });
   return token;
 }
