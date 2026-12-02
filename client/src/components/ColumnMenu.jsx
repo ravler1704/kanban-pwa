@@ -155,7 +155,7 @@ export default function ColumnMenu({
       run: () => setDialog({ kind: 'add', at: index + 1 }),
     },
     null,
-    { label: 'Набор колонок…', icon: ICONS.settings, shortcut: 'KeyS', run: edit.onSetSettings },
+    { label: 'Колонки…', icon: ICONS.settings, shortcut: 'KeyS', run: edit.onSetSettings },
     null,
     { label: 'Удалить колонку', icon: ICONS.trash, shortcut: 'Delete', danger: true, disabled: sole, run: remove },
   ] : [];

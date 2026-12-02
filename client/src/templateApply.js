@@ -1,5 +1,5 @@
 import {
-  changeFolderColumnSet, createColumnSetFromTemplate, createFolder,
+  assignFolderColumnSet, createColumnSetFromTemplate, createFolder,
   setFolderBackground, setFolderDoneMarks,
 } from './actions.js';
 
@@ -15,7 +15,7 @@ export async function applyBoardTemplate(payload, {
   const name = (setName ?? payload.setName ?? 'Шаблон').trim().slice(0, 100);
   const setId = await createColumnSetFromTemplate(name, payload);
   if (folderId) {
-    await changeFolderColumnSet(folderId, setId, {});
+    await assignFolderColumnSet(folderId, setId);
     if (applyBoardOptions) await applyTemplateBoardOptions(folderId, payload);
   }
   return setId;

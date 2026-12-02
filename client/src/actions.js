@@ -1,8 +1,8 @@
 import {
-  db, DEFAULT_COLUMNS, DEFAULT_SET_ID, INBOX_ID, isDirty, newId, pickFields, tableOf, TYPES,
+  db, DEFAULT_COLUMNS, DEFAULT_SET_ID, INBOX_ID, isDirty, newId, pickFields, SIMPLE_SET_ID, tableOf, TYPES,
 } from './db.js';
 import { columnModel, matchColumn } from './columnSets.js';
-import { descendants, folderColumnSetId, folderTree, inheritingFolders, liveFolders } from './folders.js';
+import { descendants, effectiveColumnSetId, folderColumnSetId, folderTree, liveFolders } from './folders.js';
 import { authState } from './auth.js';
 import { requestSync } from './sync.js';
 import { finishBlockedMessage, moveBlockedMessage } from './dependencies.js';
@@ -64,6 +64,12 @@ async function cardsIn(folderId) {
   return (await db.cards.where('folderId').equals(folderId).toArray()).filter(alive);
 }
 
+async function cardsOfGroup(group) {
+  const cards = [];
+  for (const f of group) cards.push(...await cardsIn(f.id));
+  return cards;
+}
+
 const liveFolderList = async () => (await db.folders.toArray()).filter(alive);
 
 // ---- column sets ----
@@ -120,51 +126,106 @@ export async function renameColumnSet(id, name) {
 export async function deleteColumnSet(id) {
   await db.transaction('rw', db.columnSets, db.columns, db.folders, async () => {
     const folders = await liveFolderList();
-    if (folders.some((f) => folderColumnSetId(f, folders) === id)) throw new Error('Набор используется досками');
+    if (folders.some((f) => folderColumnSetId(f) === id)) throw new Error('Набор используется досками');
     for (const c of await liveColumns(id)) await update('column', c.id, { deleted: true });
     await update('columnSet', id, { deleted: true });
   });
   requestSync();
 }
 
-/** Live cards of the folders (the first one and the rest that take its column set). */
-async function cardsOfGroup(group) {
-  const cards = [];
-  for (const f of group) cards.push(...await cardsIn(f.id));
-  return cards;
+/** Copy a column set for one board; remap that board's cards. Returns the new set id. */
+export async function duplicateSetForFolder(folderId, fromSetId, setName) {
+  let newSetId;
+  const mapping = {};
+  await db.transaction('rw', db.columnSets, db.columns, db.folders, db.cards, async () => {
+    const set = await insert('columnSet', { name: setName, position: maxPosition(await db.columnSets.toArray()) + 1 });
+    newSetId = set.id;
+    for (const c of await liveColumns(fromSetId)) {
+      const col = await insert('column', {
+        setId: newSetId,
+        name: c.name,
+        position: c.position,
+        addToTop: !!c.addToTop,
+        wipLimit: c.wipLimit ?? null,
+        color: c.color ?? null,
+      });
+      mapping[c.id] = col.id;
+    }
+    await update('folder', folderId, { columnSetId: newSetId });
+    const first = Object.values(mapping)[0];
+    for (const c of await cardsIn(folderId)) {
+      const columnId = mapping[c.columnId] ?? first;
+      if (columnId !== c.columnId) await update('card', c.id, { columnId });
+    }
+  });
+  requestSync();
+  return newSetId;
 }
 
 /**
- * Gives the folder another column set (`setId`; null: take the nearest ancestor's). `mapping` maps each
- * old column id to a column of the new set; cards in columns missing from it go to the first new column.
- * The cards of the folder's subfolders that take their set from it follow.
+ * Each board must own its column set. Folders that still share a set or inherit one get their own copy.
+ * Idempotent: safe to run after every sync until `meta.columnSetsIndependent` is set.
  */
-export async function changeFolderColumnSet(folderId, setId, mapping = {}) {
-  await db.transaction('rw', db.folders, db.columns, db.cards, async () => {
-    const folders = await liveFolderList();
-    const folder = folders.find((f) => f.id === folderId);
-    if (!folder) return;
-    const before = folderColumnSetId(folder, folders);
-    const changed = folders.map((f) => (f.id === folderId ? { ...f, columnSetId: setId } : f));
-    const after = folderColumnSetId(changed.find((f) => f.id === folderId), changed);
-    if (after !== before) {
-      const target = await liveColumns(after);
-      if (!target.length) throw new Error('В наборе нет колонок');
-      for (const c of await cardsOfGroup(inheritingFolders(folder, folders))) {
-        const columnId = mapping[c.columnId] ?? target[0].id;
-        if (columnId !== c.columnId) await update('card', c.id, { columnId });
+export async function ensureIndependentColumnSets() {
+  if ((await db.meta.get('columnSetsIndependent'))?.value) return false;
+  const folders = await liveFolderList();
+  if (!folders.length) {
+    await db.meta.put({ key: 'columnSetsIndependent', value: 1 });
+    return false;
+  }
+  const groups = new Map();
+  for (const f of folders) {
+    const sid = effectiveColumnSetId(f, folders);
+    if (!groups.has(sid)) groups.set(sid, []);
+    groups.get(sid).push(f);
+  }
+  let changed = false;
+  for (const [setId, group] of groups) {
+    for (const f of group) {
+      if (f.columnSetId !== setId) {
+        await update('folder', f.id, { columnSetId: setId });
+        f.columnSetId = setId;
+        changed = true;
       }
     }
-    await update('folder', folderId, { columnSetId: setId });
-  });
+    for (let i = 1; i < group.length; i += 1) {
+      await duplicateSetForFolder(group[i].id, setId, group[i].name);
+      changed = true;
+    }
+  }
+  const fresh = await liveFolderList();
+  const usage = new Map();
+  for (const f of fresh) {
+    const sid = folderColumnSetId(f);
+    usage.set(sid, (usage.get(sid) ?? 0) + 1);
+  }
+  if (fresh.every((f) => f.columnSetId) && [...usage.values()].every((n) => n === 1)) {
+    await db.meta.put({ key: 'columnSetsIndependent', value: 1 });
+  } else if (changed) {
+    requestSync();
+  }
+  return changed;
+}
+
+/** Point a board at another column set; its cards remap by column name. */
+export async function assignFolderColumnSet(folderId, setId) {
+  const columnFor = await columnMatcher();
+  for (const c of await cardsIn(folderId)) {
+    const columnId = columnFor(c.columnId, setId);
+    if (columnId !== c.columnId) {
+      await update('card', c.id, { columnId, position: await arrivalPosition(columnId, c.id) });
+    }
+  }
+  await update('folder', folderId, { columnSetId: setId });
   requestSync();
 }
 
-/** Live cards of the folder and the subfolders that take its column set. */
-export async function countInheritingCards(folderId) {
+async function ensureSetOnlyForFolder(folderId, setId) {
   const folders = await liveFolderList();
+  const others = folders.filter((f) => f.id !== folderId && folderColumnSetId(f) === setId);
+  if (!others.length) return setId;
   const folder = folders.find((f) => f.id === folderId);
-  return folder ? (await cardsOfGroup(inheritingFolders(folder, folders))).length : 0;
+  return duplicateSetForFolder(folderId, setId, folder?.name ?? 'Колонки');
 }
 
 // ---- columns ----
@@ -246,7 +307,8 @@ const resolveRow = (rows, ids, key) => ids.get(key) ?? ids.get(rows[0].key);
  * { key, id (null: new), name, addToTop } in their new order; `moves` maps each removed column id
  * to the key of the row its cards go to.
  */
-export async function editColumnSet(setId, rows, moves) {
+export async function editColumnSet(setId, rows, moves, folderId = null) {
+  if (folderId) setId = await ensureSetOnlyForFolder(folderId, setId);
   await db.transaction('rw', db.columns, db.cards, async () => {
     const ids = new Map();
     for (const [i, r] of rows.entries()) {
@@ -276,32 +338,6 @@ export async function editColumnSet(setId, rows, moves) {
   requestSync();
 }
 
-/**
- * A new set named `name` with the edited columns (as in editColumnSet) for the folder and the subfolders
- * that take its set; `fromSetId` stays as it is for the other folders.
- */
-export async function forkColumnSet(folderId, name, fromSetId, rows, moves) {
-  let setId;
-  const mapping = {};
-  await db.transaction('rw', db.columnSets, db.columns, async () => {
-    const set = await insert('columnSet', { name, position: maxPosition(await db.columnSets.toArray()) + 1 });
-    setId = set.id;
-    const ids = new Map();
-    for (const [i, r] of rows.entries()) {
-      const c = await insert('column', {
-        setId, name: r.name, position: i + 1, addToTop: !!r.addToTop, wipLimit: r.wipLimit ?? null,
-      });
-      ids.set(r.key, c.id);
-      if (r.id) mapping[r.id] = c.id;
-    }
-    for (const c of await liveColumns(fromSetId)) {
-      if (!mapping[c.id]) mapping[c.id] = resolveRow(rows, ids, moves[c.id]);
-    }
-  });
-  await changeFolderColumnSet(folderId, setId, mapping);
-  return setId;
-}
-
 export async function countColumnCards(id) {
   return db.cards.filter((c) => alive(c) && c.columnId === id).count();
 }
@@ -323,14 +359,21 @@ export async function deleteColumn(id, targetId) {
 const siblingsOf = (folders, parentId) => folders.filter((f) => (f.parentId ?? null) === parentId);
 
 /**
- * New folder under `parentId` (null: a root, which needs its own `columnSetId`; a child without one takes
- * its ancestor's). Returns its id.
+ * New folder under `parentId` (null: a root). Every board gets its own column set (`columnSetId` or a copy).
  */
 export async function createFolder(name, { parentId = null, columnSetId = null } = {}) {
+  let setId = columnSetId;
+  if (!setId) {
+    const folders = await liveFolderList();
+    const fromSet = parentId
+      ? folderColumnSetId(folders.find((f) => f.id === parentId))
+      : SIMPLE_SET_ID;
+    setId = await createColumnSet(name, fromSet);
+  }
   const siblings = siblingsOf(await db.folders.toArray(), parentId);
   const folder = await insert('folder', {
     parentId,
-    columnSetId: parentId ? columnSetId : columnSetId ?? DEFAULT_SET_ID,
+    columnSetId: setId,
     name,
     hidden: false,
     position: maxPosition(siblings) + 1,
@@ -376,14 +419,9 @@ export async function reorderFolder(id, direction) {
   requestSync();
 }
 
-/**
- * Moves the folder with everything in it under `parentId` (null: to the top level). A folder that takes
- * its column set from its ancestors may get another one there: with `keepColumns` it keeps the old set,
- * otherwise its cards (and those of the subfolders taking the set from it) move to the columns of the
- * new set with the same names.
- */
-export async function moveFolder(id, parentId, { keepColumns = true } = {}) {
-  await db.transaction('rw', db.folders, db.cards, db.columns, db.columnSets, async () => {
+/** Moves the folder with everything in it under `parentId` (null: to the top level). */
+export async function moveFolder(id, parentId) {
+  await db.transaction('rw', db.folders, async () => {
     const folders = await liveFolderList();
     const folder = folders.find((f) => f.id === id);
     if (!folder || (folder.parentId ?? null) === parentId) return;
@@ -391,24 +429,10 @@ export async function moveFolder(id, parentId, { keepColumns = true } = {}) {
       || descendants(folders, id).some((f) => f.id === parentId))) {
       throw new Error('Доску нельзя перенести в неё саму или во вложенную в неё');
     }
-    const patch = { parentId, position: maxPosition(siblingsOf(folders, parentId)) + 1 };
-    if (!folder.columnSetId) {
-      const before = folderColumnSetId(folder, folders);
-      const moved = folders.map((f) => (f.id === id ? { ...f, parentId } : f));
-      const after = folderColumnSetId(moved.find((f) => f.id === id), moved);
-      if (after !== before) {
-        if (keepColumns) {
-          patch.columnSetId = before;
-        } else {
-          const columnFor = await columnMatcher();
-          for (const c of await cardsOfGroup(inheritingFolders(folder, folders))) {
-            const columnId = columnFor(c.columnId, after);
-            if (columnId !== c.columnId) await update('card', c.id, { columnId, position: await arrivalPosition(columnId, c.id) });
-          }
-        }
-      }
-    }
-    await update('folder', id, patch);
+    await update('folder', id, {
+      parentId,
+      position: maxPosition(siblingsOf(folders, parentId)) + 1,
+    });
   });
   requestSync();
 }
@@ -453,20 +477,14 @@ export async function deleteFolder(id, { keepCards = false, targetId = null } = 
     const tree = folderTree(folders);
     const parentId = tree.parentOf(folder);
     const children = tree.children.get(id) ?? [];
-    const after = folders.filter((f) => f.id !== id).map((f) => (children.includes(f) ? { ...f, parentId } : f));
     let position = maxPosition(siblingsOf(folders, parentId));
     for (const child of children) {
-      const patch = { parentId, position: ++position };
-      if (!child.columnSetId) {
-        const before = folderColumnSetId(child, folders);
-        if (folderColumnSetId(after.find((f) => f.id === child.id), after) !== before) patch.columnSetId = before;
-      }
-      await update('folder', child.id, patch);
+      await update('folder', child.id, { parentId, position: ++position });
     }
 
     if (own.length) {
       const columnFor = await columnMatcher();
-      const setId = folderColumnSetId(after.find((f) => f.id === target.id), after);
+      const setId = folderColumnSetId(target);
       for (const c of own) {
         const columnId = columnFor(c.columnId, setId);
         await update('card', c.id, {

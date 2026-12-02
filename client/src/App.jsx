@@ -36,6 +36,7 @@ import GanttView from './components/GanttView.jsx';
 import ListView from './components/ListView.jsx';
 import MetricsView from './components/MetricsView.jsx';
 import SwimlaneBoard from './components/SwimlaneBoard.jsx';
+import PerFolderBoard from './components/PerFolderBoard.jsx';
 import { personLabel, personOf } from './components/CardPeople.jsx';
 import { SWIMLANE_ICON, SWIMLANE_MODES, savedSwimlaneMode, setSwimlaneMode } from './swimlanes.js';
 import ChatDialog from './components/ChatDialog.jsx';
@@ -48,7 +49,6 @@ import {
 import { folderIdsOf, peopleStore } from './people.js';
 
 const VIEW_KEY = 'view';
-const ALL_SET_KEY = 'allProjectsColumnSet';
 const TAG_FILTER_KEY = 'tagFilter';
 // User ids: only cards made by / held by any of them are shown.
 const AUTHOR_FILTER_KEY = `authorFilter:${dbName}`;
@@ -157,7 +157,7 @@ export default function App() {
   // The chats window: null closed, '' the list, 'folder:<id>' or 'dm:<user id>' a conversation.
   const [chat, setChat] = useState(null);
   const [search, setSearch] = useState('');
-  const [editingColumns, setEditingColumns] = useState(false);
+  const [editingColumns, setEditingColumns] = useState(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [newBoardOpen, setNewBoardOpen] = useState(false);
   const [templateApplying, setTemplateApplying] = useState(false);
@@ -192,13 +192,6 @@ export default function App() {
     setView(next);
     localStorage.setItem(VIEW_KEY, next);
   };
-  // With several column sets in view: the set whose cards are shown.
-  const [allFoldersSet, setAllFoldersSet] = useState(() => localStorage.getItem(ALL_SET_KEY));
-  const changeAllFoldersSet = (id) => {
-    setAllFoldersSet(id);
-    localStorage.setItem(ALL_SET_KEY, id);
-  };
-
   // Tag keys: only cards with any of them are shown.
   const [tagFilter, setTagFilter] = useState(() => readList(TAG_FILTER_KEY));
   const changeTagFilter = (next) => {
@@ -325,18 +318,6 @@ export default function App() {
     localStorage.removeItem(HIDDEN_KEY);
     if (extra.length) select([...new Set([...readSelection(), ...extra])]);
   }, [data?.folders, publicToken, select]);
-
-  // Saved column-set choice must match folders in view (e.g. after opening one board «Канун» while «Фильмы» was saved).
-  useEffect(() => {
-    if (!data?.folders || publicToken) return;
-    const live = liveFolders(data.folders, { standIn: isOwnBoard });
-    const shown = live.filter((f) => !selection.includes(f.id));
-    if (shown.length <= 1) return;
-    const modelLocal = columnModel(data.columnSets, data.columns, live);
-    const used = modelLocal.sets.filter((s) => shown.some((f) => modelLocal.setIdOf(f) === s.id));
-    const valid = used.map((s) => s.id);
-    if (valid.length > 1 && allFoldersSet && !valid.includes(allFoldersSet)) changeAllFoldersSet(valid[0]);
-  }, [liveFolderIdsKey, data?.columnSets, data?.columns, selection, allFoldersSet, publicToken, isOwnBoard]);
 
   // Drop ids of removed boards from the saved filter.
   useEffect(() => {
@@ -523,42 +504,35 @@ export default function App() {
   const groups = shownFolders.filter((f) => hasCards.has(f.id) || f.id === target);
   const activeFolders = groups.length ? groups : shownFolders;
 
-  // A board shows one column set: the folder's, or with several in view, the chosen one
-  // (only folders using it are on the board). The choice is saved on the device; if only one
-  // board is in view, or only one set is needed, that board's set wins — not a stale «Фильмы», etc.
-  const usedSets = model.sets.filter((s) => activeFolders.some((f) => model.setIdOf(f) === s.id));
-  const validSetIds = usedSets.map((s) => s.id);
-  const boardSetIdRaw = (shownFolders.length === 1 ? model.setIdOf(shownFolders[0])
-    : usedSets.length === 1 ? usedSets[0].id
-      : validSetIds.includes(allFoldersSet) ? allFoldersSet
-        : usedSets[0]?.id ?? (activeFolders[0] ? model.setIdOf(activeFolders[0]) : null) ?? model.sets[0]?.id);
-  const boardSetId = validSetIds.includes(boardSetIdRaw) ? boardSetIdRaw : (usedSets[0]?.id ?? model.sets[0]?.id);
+  const boardSetIds = new Set(activeFolders.map((f) => model.setIdOf(f)));
+  const multiColumnSets = boardSetIds.size > 1;
+  const primaryFolder = shownFolders.length === 1 ? shownFolders[0]
+    : activeFolders.find((f) => f.id === target) ?? activeFolders[0];
+  const boardSetId = primaryFolder ? model.setIdOf(primaryFolder) : model.sets[0]?.id;
   let columns = boardSetId ? model.columnsOf(boardSetId) : [];
   if (!columns.length && model.sets[0]) columns = model.columnsOf(model.sets[0].id);
-  const boardFolders = shownUsable.filter((f) => model.setIdOf(f) === boardSetId);
-  const boardTarget = target && boardFolders.some((f) => f.id === target) ? target : targetIn(boardFolders);
-  const boardCards = visible.filter((c) => model.setIdOf(tree.byId.get(c.folderId)) === boardSetId);
+  const boardTarget = target ?? targetIn(shownUsable);
+  const boardCards = visible;
   const depCardById = new Map(boardCards.map((c) => [c.id, c]));
   const cardsForDeps = inScope.filter((c) => !c.purged);
-  // The board whose columns «Изменить колонки» can give a set of its own: the one at the top of those shown.
-  const boardTops = topFolderIds(boardFolders.map((f) => f.id), folders);
+  const boardTops = topFolderIds(activeFolders.map((f) => f.id), folders);
   const columnsFolder = boardTops.length === 1 ? tree.byId.get(boardTops[0]) : null;
+  const perFolderOrder = flattenFolders(folders).map(({ folder }) => folder.id)
+    .filter((id) => activeFolders.some((f) => f.id === id));
   // The board's background is that board's (or its parent's); «Входящие» beside it keeps its own look.
   const background = view === 'board' && !searching && columnsFolder ? folderBackground(columnsFolder, folders) : null;
   const canEditColumns = isOwnBoard && !readOnly && data.columns.length > 0;
-  const columnEdit = canEditColumns ? {
-    setId: boardSetId,
-    setName: model.sets.find((s) => s.id === boardSetId)?.name,
-    columns,
-    boards: model.foldersOf(boardSetId).map((f) => f.name),
-    onSetSettings: () => setEditingColumns(true),
-  } : null;
-  // Boards in view with different column sets: the board shows one set, the others are a click away.
-  const setTabs = usedSets.length > 1 ? usedSets.map((s) => ({
-    ...s,
-    count: visible.filter((c) => model.setIdOf(tree.byId.get(c.folderId)) === s.id).length,
-    boards: activeFolders.filter((f) => model.setIdOf(f) === s.id).map((f) => f.name),
-  })) : null;
+  const openColumnSettings = (folderId) => {
+    const folder = tree.byId.get(folderId);
+    if (!folder) return;
+    setEditingColumns({ folderId, setId: model.setIdOf(folder) });
+  };
+  const columnEditFor = (folderId) => (canEditColumns && usable.includes(tree.byId.get(folderId)) ? {
+    setId: model.setIdOf(tree.byId.get(folderId)),
+    columns: model.columnsOfFolder(folderId),
+    onSetSettings: () => openColumnSettings(folderId),
+  } : null);
+  const columnEdit = !multiColumnSets && columnsFolder && canEditColumns ? columnEditFor(columnsFolder.id) : null;
 
   // What the current view does not already say about where a card belongs: the path below the folders
   // all the folders in view share.
@@ -665,7 +639,10 @@ export default function App() {
         icon: 'M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 15h6v6H4v-6zm10 0h6v6h-6v-6z',
         run: () => setTemplatesOpen(true),
       },
-      columnEdit && { label: 'Набор колонок…', icon: ICONS.settings, shortcut: 'KeyK', run: () => setEditingColumns(true) },
+      columnEdit && columnsFolder && {
+        label: 'Колонки…', icon: ICONS.settings, shortcut: 'KeyK',
+        run: () => openColumnSettings(columnsFolder.id),
+      },
     ]),
     null,
     !readOnly && { label: 'Архив…', icon: ICONS.archive, run: () => setArchiveOpen(true) },
@@ -715,13 +692,6 @@ export default function App() {
                 folders={folders}
                 folderFilter={folderFilter}
                 conflictsByFolder={conflictsByFolder}
-                columnSets={shownFolders.length !== 1 && view === 'board' && usedSets.length > 1 ? usedSets.map((s) => ({
-                  ...s,
-                  columns: model.columnsOf(s.id).map((c) => c.name),
-                  folders: activeFolders.filter((f) => model.setIdOf(f) === s.id).map((f) => f.name),
-                })) : null}
-                columnSetId={boardSetId}
-                onSelectColumnSet={changeAllFoldersSet}
                 tagFilter={tags.length ? {
                   tags,
                   selected: tagFilter,
@@ -758,13 +728,9 @@ export default function App() {
                         </>
                       ) : folderFilter.summary}
                     </h2>
-                    {setTabs && (
-                      <p className="board-set-name">{setTabs.find((s) => s.id === boardSetId)?.name}</p>
-                    )}
                     </div>
                 </div>
                 )}
-                setSwitch={!searching && setTabs ? { sets: setTabs, value: boardSetId, onChange: changeAllFoldersSet } : null}
               >
                 {!publicToken && <PeopleBar folders={shownFolders} allFolders={folders} onChat={setChat} />}
                 {(view === 'board' || !readOnly) && (
@@ -798,6 +764,33 @@ export default function App() {
                   folderName={(id) => {
                     const f = tree.byId.get(id);
                     return f ? folderPathName(f, folders) : id;
+                  }}
+                />
+              ) : multiColumnSets ? (
+                <PerFolderBoard
+                  folderIds={perFolderOrder}
+                  cards={boardCards}
+                  model={model}
+                  folders={folders}
+                  tree={tree}
+                  collapsed={collapsed}
+                  cardById={(id) => boardCards.find((c) => c.id === id)}
+                  editForFolder={columnEditFor}
+                  baseColumnProps={{
+                    activeTags,
+                    onTag: toggleTag,
+                    readOnly,
+                    onOpen: setOpenCardId,
+                    onOpenGroup: openGroup,
+                    onToggleCollapsed: toggleCollapsed,
+                    onCollapseOthers: (col, cols) => changeCollapsed((list) => {
+                      const columnIds = (cols ?? columns).map((c) => c.id);
+                      const elsewhere = list.filter((id) => !columnIds.includes(id));
+                      const others = columnIds.filter((id) => id !== col.id);
+                      const alone = !list.includes(col.id) && others.every((id) => list.includes(id));
+                      return alone ? elsewhere : [...elsewhere, ...others];
+                    }),
+                    onNewCard: (col, folderId) => setAddingCard({ column: col, folderId }),
                   }}
                 />
               ) : swimlane !== 'none' ? (
@@ -892,15 +885,17 @@ export default function App() {
       {addingCard && (
         <NewCardDialog folders={usable} columnsOfFolder={model.columnsOfFolder}
           target={addingCard === true || addingCard?.calendarDay != null
-            ? target ?? targetIn(usable) : boardTarget ?? target ?? targetIn(usable)}
-          column={addingCard !== true && !addingCard?.calendarDay ? addingCard : null}
+            ? target ?? targetIn(usable)
+            : addingCard?.folderId ?? boardTarget ?? target ?? targetIn(usable)}
+          column={addingCard !== true && !addingCard?.calendarDay ? (addingCard?.column ?? addingCard) : null}
           calendarDay={addingCard?.calendarDay ?? null}
           onClose={() => setAddingCard(false)} />
       )}
 
       {editingColumns && (
-        <ColumnsDraftDialog key={boardSetId} model={model} setId={boardSetId} folder={columnsFolder} folders={folders}
-          onClose={() => setEditingColumns(false)} />
+        <ColumnsDraftDialog key={editingColumns.setId} model={model} setId={editingColumns.setId}
+          folder={tree.byId.get(editingColumns.folderId)} folders={folders}
+          onClose={() => setEditingColumns(null)} />
       )}
 
       {templatesOpen && (
@@ -929,7 +924,6 @@ export default function App() {
       {newBoardOpen && (
         <NewBoardDialog
           parentId={null}
-          defaultColumnSetId={model.newFolderSetId}
           onClose={() => setNewBoardOpen(false)}
           onCreated={(folderId) => {
             setNewBoardOpen(false);

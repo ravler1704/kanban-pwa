@@ -226,6 +226,8 @@ export async function sync() {
       await push();
       await pull();
     } while (rerun);
+    const { ensureIndependentColumnSets } = await import('./actions.js');
+    await ensureIndependentColumnSets();
     setStatus({ serverReachable: true, error: null, lastSyncAt: Date.now() });
   } catch (err) {
     if (err.status === 401) {

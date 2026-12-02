@@ -1,12 +1,12 @@
 import { DEFAULT_COLUMNS, DEFAULT_SET_ID, DEFAULT_SETS, SIMPLE_SET_ID } from './db.js';
-import { folderColumnSetId } from './folders.js';
+import { effectiveColumnSetId, folderColumnSetId } from './folders.js';
 
 const byPosition = (a, b) => a.position - b.position || a.id.localeCompare(b.id);
 
 /**
  * Live column sets and their columns. Until the first sync brings the server's data,
  * the default set and columns are used (same ids as on the server).
- * A folder takes the set of the nearest ancestor that has one; a set that is gone (deleted
+ * Each folder has its own column set (`columnSetId`); a set that is gone (deleted
  * on another device) falls back to the first set.
  * `folders` are the live folders (see folders.js).
  */
@@ -19,7 +19,7 @@ export function columnModel(rawSets, rawColumns, folders) {
 
   const columnsOf = (setId) => columns.filter((c) => c.setId === setId);
   const setIdOf = (folder) => {
-    const id = folder ? folderColumnSetId(folder, folders) : DEFAULT_SET_ID;
+    const id = folder ? folderColumnSetId(folder) : DEFAULT_SET_ID;
     return setIds.has(id) ? id : sets[0].id;
   };
   const folderById = new Map(folders.map((f) => [f.id, f]));

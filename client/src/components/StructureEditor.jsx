@@ -26,15 +26,11 @@ function FolderRow({ folder, ctx }) {
   const tree = folderTree(folders);
   const kids = childrenOf(folders, folder.id);
   const [panel, setPanel] = useState(null);
-  const isRoot = !tree.parentOf(folder);
-  const own = Boolean(folder.columnSetId);
-  const setName = model.sets.find((s) => s.id === model.setIdOf(folder))?.name;
   // While searching, where the folder is matters more than what is inside it.
   const where = needle && folderPath(folder, folders).slice(0, -1).map((f) => f.name).join(' › ');
   const meta = [
     where,
     !needle && (kids.length ? `${kids.length} ${plural(kids.length, 'доска', 'доски', 'досок')}` : null),
-    columnsSynced && setName && `«${setName}»${own || isRoot ? '' : ' (как у родителя)'}`,
   ].filter(Boolean).join(' · ');
   const togglePanel = (name) => setPanel(panel === name ? null : name);
   const [menu, setMenu, closeMenu, menuButton] = useMenuButton(260);
@@ -167,7 +163,6 @@ export default function StructureEditor({
               {newBoardOpen && (
                 <NewBoardDialog
                   parentId={current?.id ?? null}
-                  defaultColumnSetId={model.newFolderSetId}
                   title={current ? `Новая доска в «${current.name}»` : 'Новая доска'}
                   onClose={() => setNewBoardOpen(false)}
                   onCreated={(folderId) => {

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { deleteFolder, folderStats, moveFolder, renameFolder, reorderFolder } from '../actions.js';
 import { backgroundItems } from '../appearance.js';
 import { isOwnBoard } from '../board.js';
-import { childrenOf, descendants, folderColumnSetId, folderTree } from '../folders.js';
+import { childrenOf, descendants, folderTree } from '../folders.js';
 import { ICONS } from '../menuIcons.js';
 import BoardSettings from './BoardSettings.jsx';
 import ColumnsDraftDialog from './ColumnsDraftDialog.jsx';
@@ -24,23 +24,15 @@ function MoveDialog({ folder, folders, model, writable, onClose }) {
   const exclude = new Set([...inside, ...folders.filter((f) => writable && !writable.has(f.id)).map((f) => f.id)]);
   const current = tree.parentOf(folder) ?? TOP;
   const [value, setValue] = useState(current);
-  const [keepColumns, setKeepColumns] = useState(true);
   const [busy, setBusy] = useState(false);
-
-  // A folder with a set of its own keeps it; one that takes it from its ancestors may get another set.
   const target = value || null;
-  const moved = folders.map((f) => (f.id === folder.id ? { ...f, parentId: target } : f));
-  const before = folderColumnSetId(folder, folders);
-  const after = folderColumnSetId(moved.find((f) => f.id === folder.id), moved);
-  const setName = (id) => model.sets.find((s) => s.id === id)?.name ?? '';
-  const otherSet = !folder.columnSetId && before !== after;
 
   async function submit(e) {
     e.preventDefault();
     if (value === current || busy) return;
     setBusy(true);
     try {
-      await moveFolder(folder.id, target, { keepColumns });
+      await moveFolder(folder.id, target);
       onClose();
     } catch (err) {
       alert(err.message);
@@ -53,20 +45,7 @@ function MoveDialog({ folder, folders, model, writable, onClose }) {
       <form className="editor" onSubmit={submit}>
         <FolderSelect label="Куда" folders={folders} exclude={exclude} value={value} onChange={setValue}
           topLabel={isOwnBoard ? 'Верхний уровень' : null} />
-        <p className="move-result">Доска перейдёт со всеми вложенными досками и карточками.</p>
-        {otherSet && (
-          <div className="field">
-            <span className="field-label">У новой доски другой набор колонок</span>
-            <label className="radio-option">
-              <input type="radio" name="keep-columns" checked={keepColumns} onChange={() => setKeepColumns(true)} />
-              Оставить набор «{setName(before)}»
-            </label>
-            <label className="radio-option">
-              <input type="radio" name="keep-columns" checked={!keepColumns} onChange={() => setKeepColumns(false)} />
-              Взять набор «{setName(after)}»: карточки встанут в колонки с теми же названиями, остальные — в первую
-            </label>
-          </div>
-        )}
+        <p className="move-result">Доска перейдёт со всеми вложенными досками и карточками. Свои колонки сохранятся.</p>
         <div className="actions">
           <button type="button" className="btn" onClick={onClose}>Отмена</button>
           <button type="submit" className="btn btn-primary" disabled={value === current || busy}>Перенести</button>
@@ -144,7 +123,7 @@ export function useFolderActions(folder, { folders, model, columnsSynced, writab
     },
     { label: 'Перенести…', icon: ICONS.move, shortcut: 'KeyM', run: () => setDialog({ name: 'move' }) },
     isOwnBoard && columnsSynced && {
-      label: 'Набор колонок…', icon: ICONS.settings, shortcut: 'KeyK', run: () => setDialog({ name: 'columns' }),
+      label: 'Колонки…', icon: ICONS.settings, shortcut: 'KeyK', run: () => setDialog({ name: 'columns' }),
     },
     { label: 'Фон', icon: ICONS.palette, submenu: backgroundItems(folder) },
     { label: 'Настройки доски…', icon: ICONS.gear, run: () => setDialog({ name: 'settings' }) },

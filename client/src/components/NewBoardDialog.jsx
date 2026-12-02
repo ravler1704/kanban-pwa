@@ -14,12 +14,9 @@ const STANDARD_PREVIEW = {
   background: null,
 };
 
-/**
- * New folder with optional template. `parentId` null — root board (needs `defaultColumnSetId`).
- */
+/** New folder with optional template. */
 export default function NewBoardDialog({
   parentId = null,
-  defaultColumnSetId,
   title = 'Новая доска',
   onClose,
   onCreated,
@@ -57,9 +54,7 @@ export default function NewBoardDialog({
         ({ folderId } = await createBoardFromTemplate(picked.payload, { boardName, parentId }));
         noteTemplateUse(picked.id).catch(() => {});
       } else {
-        folderId = await createFolder(boardName, parentId
-          ? { parentId }
-          : { columnSetId: defaultColumnSetId });
+        folderId = await createFolder(boardName, parentId ? { parentId } : {});
       }
       onCreated?.(folderId);
       onClose();

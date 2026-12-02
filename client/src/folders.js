@@ -99,26 +99,21 @@ export function flattenFolders(folders) {
   return out;
 }
 
-/** The column set of the folder: its own, or of the nearest ancestor that has one. */
-export function folderColumnSetId(folder, folders) {
+/** Column set id owned by this board (each board has its own set). */
+export function folderColumnSetId(folder) {
+  return folder?.columnSetId ?? DEFAULT_SET_ID;
+}
+
+/** Before independent sets: inherited from the nearest ancestor that had one. */
+export function legacyInheritedColumnSetId(folder, folders) {
   const path = folderPath(folder, folders);
   for (let i = path.length - 1; i >= 0; i -= 1) if (path[i].columnSetId) return path[i].columnSetId;
   return DEFAULT_SET_ID;
 }
 
-/** The folder with the descendants that take their column set from it (up to those with their own). */
-export function inheritingFolders(folder, folders) {
-  const { children } = folderTree(folders);
-  const out = [folder];
-  const walk = (parent) => {
-    for (const child of children.get(parent) ?? []) {
-      if (child.columnSetId) continue;
-      out.push(child);
-      walk(child.id);
-    }
-  };
-  walk(folder.id);
-  return out;
+/** Effective set for a folder before migration (own id or inherited). */
+export function effectiveColumnSetId(folder, folders) {
+  return folder?.columnSetId ?? legacyInheritedColumnSetId(folder, folders);
 }
 
 /** The ids of `ids` whose parent is not among them: the tops of the selection. */

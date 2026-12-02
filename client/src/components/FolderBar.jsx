@@ -1,7 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { publicToken } from '../board.js';
-import ColumnSetFilter from './ColumnSetFilter.jsx';
 import ContextMenu, { useMenuButton } from './ContextMenu.jsx';
 import FolderFilter, { FilterNav } from './FolderFilter.jsx';
 import Modal from './Modal.jsx';
@@ -37,7 +36,6 @@ function FilterIcon() {
   );
 }
 
-// The filters behind the toggle are shown while it is on; the main ones always are.
 const VIEWS = [
   { id: 'board', label: 'Колонки', icon: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM9 4v16M15 4v16' },
   { id: 'calendar', label: 'Календарь', icon: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4M16 3v4' },
@@ -48,15 +46,10 @@ const VIEWS = [
 
 const VIEW_MENU_WIDTH = 180;
 
-/**
- * One button with the current view's icon; its menu lists the views. With `sets` ({ sets: [{ id, name, count (cards in
- * view), boards (names) }], value, onChange }) the board's item has a submenu of the column sets.
- */
-function ViewSwitch({ view, onView, sets }) {
+function ViewSwitch({ view, onView }) {
   const [menu, , closeMenu, buttonProps] = useMenuButton(VIEW_MENU_WIDTH);
   const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
-  const currentSet = sets && (sets.sets.find((s) => s.id === sets.value) ?? sets.sets[0]);
-  const label = `Вид: ${current.label}${view === 'board' && currentSet ? ` — ${currentSet.name}` : ''}`;
+  const label = `Вид: ${current.label}`;
   return (
     <>
       <button type="button" className="btn btn-small btn-icon-only view-toggle" title={label} aria-label={label}
@@ -66,17 +59,9 @@ function ViewSwitch({ view, onView, sets }) {
       </button>
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu}
-          items={VIEWS.map(({ id, label: name, icon }) => (id === 'board' && sets ? {
-            label: name, icon, active: id === view,
-            submenu: sets.sets.map((s) => ({
-              label: s.name, hint: s.count, title: `Доски: ${s.boards.join(', ')}`,
-              active: view === 'board' && s.id === sets.value,
-              run: () => {
-                sets.onChange(s.id);
-                onView('board');
-              },
-            })),
-          } : { label: name, icon, active: id === view, run: () => onView(id) }))} />
+          items={VIEWS.map(({ id, label: name, icon }) => ({
+            label: name, icon, active: id === view, run: () => onView(id),
+          }))} />
       )}
     </>
   );
@@ -86,16 +71,14 @@ function ViewSwitch({ view, onView, sets }) {
  * `folderFilter` is { selected, indeterminate, onToggle, onSetFolder, onSetAll, onClear, summary } over the ids of
  * `folders` (all live folders). `conflictsByFolder` is { [folderId]: number of cards
  * with a conflict }. Without `onAddCard` (read only, or the board, where each column has one) its button is not shown.
- * `title` goes beside the filters button; `children` go on the right of the same row. `setSwitch` ({ sets, value, onChange }, see
- * ViewSwitch) picks the column set the board shows.
+ * `title` goes beside the filters button; `children` go on the right of the same row.
  */
 export default function FolderBar({
-  folders, folderFilter, conflictsByFolder, columnSets, columnSetId, onSelectColumnSet, tagFilter, colorFilter,
+  folders, folderFilter, conflictsByFolder, tagFilter, colorFilter,
   authorFilter, holderFilter,
-  view, onView, onAddCard, title, setSwitch, children,
+  view, onView, onAddCard, title, children,
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // A filter opened inside the filters dialog: its screen replaces the list of filters.
   const [screen, setScreen] = useState(null);
   const [screenOpen, setScreenOpen] = useState(false);
   const nav = useMemo(() => ({ target: screen, setActive: setScreenOpen, closeAll: () => setFiltersOpen(false) }), [screen]);
@@ -105,10 +88,6 @@ export default function FolderBar({
     !publicToken && {
       id: 'folders', active: Boolean(folderFilter.onClear),
       node: <FolderFilter folders={folders} filter={folderFilter} />,
-    },
-    columnSets && {
-      id: 'columns', active: false,
-      node: <ColumnSetFilter columnSets={columnSets} value={columnSetId} onChange={onSelectColumnSet} />,
     },
     tagFilter && { id: 'tags', active: tagFilter.selected.length > 0, node: <TagFilter {...tagFilter} /> },
     colorFilter && { id: 'colors', active: colorFilter.selected.length > 0, node: <ColorFilter {...colorFilter} /> },
@@ -121,7 +100,6 @@ export default function FolderBar({
       node: <PersonFilter label="На ком" title="На ком карточка" {...holderFilter} />,
     },
   ].filter(Boolean);
-  // A filter that narrows the board: marked on the filters button.
   const filtered = filters.some((f) => f.active);
   const clearers = [folderFilter.onClear, tagFilter?.selected.length && tagFilter.onClear,
     colorFilter?.selected.length && colorFilter.onClear,
@@ -152,7 +130,7 @@ export default function FolderBar({
   return (
     <nav className="projectbar">
       <div className="projectbar-row projectbar-head">
-        <ViewSwitch view={view} onView={onView} sets={setSwitch} />
+        <ViewSwitch view={view} onView={onView} />
         <button type="button" className="btn btn-small btn-icon-only filters-toggle" aria-haspopup="dialog"
           onClick={() => setFiltersOpen(true)}
           title={filtered ? 'Фильтры (включены)' : 'Фильтры'} aria-label="Фильтры">

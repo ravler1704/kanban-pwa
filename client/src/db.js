@@ -253,8 +253,7 @@ const CARD_FIELDS = ['folderId', 'columnId', 'title', 'description', 'position',
 export const TYPES = {
   columnSet: { table: 'columnSets', fields: ['name', 'position', 'deleted'] },
   column: { table: 'columns', fields: ['setId', 'name', 'position', 'deleted', 'addToTop', 'color', 'wipLimit'] },
-  // Folders nest to any depth: parentId null is a root. columnSetId null: the set of the nearest
-  // ancestor that has one (see folders.js). hidden: no longer set; read once to convert an older selection.
+  // Folders nest to any depth: parentId null is a root. Each folder has its own columnSetId.
   folder: { table: 'folders', fields: FOLDER_FIELDS },
   card: {
     table: 'cards',
