@@ -2401,6 +2401,8 @@ a.btn { display: inline-block; text-decoration: none; }
   .cal-title { min-width: 0; flex: 1; }
   /* Fixed-width columns on desktop; on phones fill the row like «на всю ширину». */
   .board.board-columns-fixed { --column-width: minmax(250px, 1fr); }
+  /* «На всю ширину»: one column per screen when swiping (not squeezed to 250px min). */
+  .board:not(.board-columns-fixed) { --column-width: min(100%, calc(100vw - 2rem)); }
   .board {
     gap: 0.75rem;
     padding: 0.25rem 1rem 0.75rem;
