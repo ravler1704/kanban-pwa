@@ -614,27 +614,6 @@ export async function createInboxCard(title) {
   requestSync();
 }
 
-/** Clears «done» on cards that wait on `blockerId`, then on their dependents (chain). */
-async function propagateClearDoneFrom(blockerId) {
-  const cards = (await db.cards.toArray()).filter((c) => !c.purged && !c.deleted);
-  const cardById = new Map(cards.map((c) => [c.id, c]));
-  const queue = [blockerId];
-  const seen = new Set();
-  while (queue.length) {
-    const blockId = queue.shift();
-    if (seen.has(blockId)) continue;
-    seen.add(blockId);
-    for (const c of cards) {
-      if (!c.done || !dependsOnOf(c).includes(blockId)) continue;
-      if (pendingDependencies(c, cardById).length === 0) continue;
-      await update('card', c.id, { done: false });
-      c.done = false;
-      cardById.get(c.id).done = false;
-      queue.push(c.id);
-    }
-  }
-}
-
 /** Why «done» is blocked, or null. */
 export async function doneBlockReason(id) {
   const card = await db.cards.get(id);
@@ -649,10 +628,7 @@ export async function setCardDone(id, done, { force = false } = {}) {
     const msg = await doneBlockReason(id);
     if (msg) return { blocked: true, message: msg };
   }
-  await db.transaction('rw', db.cards, async () => {
-    await update('card', id, { done });
-    if (!done) await propagateClearDoneFrom(id);
-  });
+  await update('card', id, { done });
   requestSync();
 }
 
@@ -661,26 +637,15 @@ export async function updateCard(id, patch, base = null) {
   requestSync();
 }
 
-/** Replaces checklist; drops «done» while any subtask is still open. */
+/** Replaces checklist; does not change «done» (user toggles it explicitly). */
 export async function setCardChecklist(id, checklist) {
-  const card = await db.cards.get(id);
-  if (!card) return;
   const items = Array.isArray(checklist) ? checklist : [];
-  const patch = { checklist: items };
-  if (card.done && items.some((i) => i && !i.done)) patch.done = false;
-  return updateCard(id, patch);
+  return updateCard(id, { checklist: items });
 }
 
-/** Updates dependsOn; drops «done» if the card now waits on open dependencies. */
+/** Updates dependsOn; does not change «done» on the card. */
 export async function setCardDependsOn(id, dependsOn) {
-  const card = await db.cards.get(id);
-  if (!card) return;
-  const patch = { dependsOn };
-  if (card.done) {
-    const { cardById } = await dependencyMaps(card);
-    if (pendingDependencies({ ...card, dependsOn }, cardById).length > 0) patch.done = false;
-  }
-  return updateCard(id, patch);
+  return updateCard(id, { dependsOn });
 }
 
 /** Moves the cards to the archive, from where they may be restored. */
