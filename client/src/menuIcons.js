@@ -37,16 +37,26 @@ export const ICONS = {
   paste: 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
 };
 
-/** Icons for the card modal sidebar (24×24 stroke). */
+/** Icons for the card modal sidebar — same strokes as on cards and in menus (`paths` / optional `rects`). */
 export const CARD_TAB_ICONS = {
-  main: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2',
-  reminders: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
-  deadline: 'M4 22V4a1 1 0 0 1 .4-.8 1 1 0 0 1 1-.2l5.4 2.2a1 1 0 0 0 .4.1h9.4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H10L4 8.8V22',
-  checklist: 'M9 11l3 3 8-8M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
-  dependencies: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
-  files: 'm21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48',
-  comments: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
-  author: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-  assignee: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3',
-  color: 'M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z',
+  main: { paths: [ICONS.word] },
+  reminders: {
+    paths: [
+      'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9',
+      'M10.3 21a1.94 1.94 0 0 0 3.4 0',
+    ],
+  },
+  deadline: { paths: ['M4 22V4a1 1 0 0 1 .4-.8 1 1 0 0 1 1-.2l5.4 2.2a1 1 0 0 0 .4.1h9.4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H10L4 8.8V22'] },
+  checklist: { rects: [{ x: 3, y: 3, width: 18, height: 18, rx: 3 }], paths: ['m8 12 3 3 5-6'] },
+  dependencies: {
+    paths: [
+      'M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 4',
+      'M14 11a5 5 0 0 0-7.07 0L4.8 13.12a5 5 0 0 0 7.07 7.07L13 20',
+    ],
+  },
+  files: {
+    paths: ['m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48'],
+  },
+  comments: { paths: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'] },
+  color: { paths: [ICONS.palette] },
 };

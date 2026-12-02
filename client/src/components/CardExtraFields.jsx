@@ -8,19 +8,47 @@ import { CARD_TAB_ICONS } from '../menuIcons.js';
 import Attachments from './Attachments.jsx';
 import CardColorField from './CardColorField.jsx';
 import CardDependencies from './CardDependencies.jsx';
+import Avatar from './Avatar.jsx';
 import { CardPersonTab, personLabel, personOf, useBoardPeople } from './CardPeople.jsx';
 import Checklist from './Checklist.jsx';
 import Comments, { HistoryToggle } from './Comments.jsx';
 import DeadlineField from './DeadlineField.jsx';
 import ReminderField from './ReminderField.jsx';
 
-function TabIcon({ path }) {
+function TabIcon({ icon }) {
+  const { paths = [], rects = [] } = icon ?? {};
   return (
     <svg className="card-tab-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={path} />
+      {rects.map((r, i) => <rect key={`r${i}`} {...r} />)}
+      {paths.map((d, i) => <path key={i} d={d} />)}
     </svg>
   );
+}
+
+function TabRailGraphic({ id, icon, summaryProps }) {
+  const { people, meId, authorId, assigneeId, color } = summaryProps;
+  if (id === 'author') {
+    const person = authorId ? personOf(people, authorId) : null;
+    if (person?.id) {
+      return <span className="card-tab-avatar"><Avatar user={person} size={20} /></span>;
+    }
+  }
+  if (id === 'assignee') {
+    const holderId = assigneeId || authorId;
+    const person = holderId ? personOf(people, holderId) : null;
+    if (person?.id) {
+      return <span className="card-tab-avatar"><Avatar user={person} size={20} /></span>;
+    }
+  }
+  if (id === 'color') {
+    const swatch = CARD_COLORS.find((c) => c.id === color);
+    if (swatch) {
+      return <span className="color-swatch card-tab-swatch" style={{ background: swatch.value }} aria-hidden="true" />;
+    }
+    return <TabIcon icon={icon} />;
+  }
+  return <TabIcon icon={icon} />;
 }
 
 /** Short line under the label, like the filter fields' `picker-value`. */
@@ -96,8 +124,8 @@ export default function CardExtraFields({
     const showPeople = authorId || onAuthor || (readOnly && card?.authorId);
     if (showPeople) {
       base.push(
-        { id: 'author', label: 'Автор', icon: CARD_TAB_ICONS.author },
-        { id: 'assignee', label: 'На ком', icon: CARD_TAB_ICONS.assignee },
+        { id: 'author', label: 'Автор' },
+        { id: 'assignee', label: 'На ком' },
       );
     }
     if (showColorTab) base.push({ id: 'color', label: 'Цвет', icon: CARD_TAB_ICONS.color });
@@ -148,7 +176,7 @@ export default function CardExtraFields({
               >
                 <span className="picker-label">{t.label}</span>
                 <span className="picker-value card-section-value">
-                  <TabIcon path={t.icon} />
+                  <TabRailGraphic id={t.id} icon={t.icon} summaryProps={props} />
                   <span className="card-section-summary">{tabSummary(t.id, props)}</span>
                 </span>
               </button>
