@@ -1489,8 +1489,6 @@ main.board.board-empty,
 .attachment-remove:disabled { opacity: 0.4; cursor: default; }
 .reminder-input { display: flex; gap: 0.5rem; align-items: center; }
 .description-field { display: flex; flex-direction: column; gap: 0.35rem; }
-.description-tools { display: flex; justify-content: flex-end; }
-.description-preview { min-height: 6rem; padding: 1.15rem 0.7rem 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); overflow-wrap: anywhere; }
 .field-links { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.85rem; }
 .field-links .link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .context-menu {
