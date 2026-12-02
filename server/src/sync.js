@@ -76,7 +76,7 @@ export const SCHEMAS = {
       columnFill: (v) => v === null || boolean(v),
       // Fixed column width in px when columnFill is false; null → parent or default (280).
       columnWidth: (v) => v === null
-        || (typeof v === 'number' && Number.isInteger(v) && v >= 160 && v <= 600),
+        || (typeof v === 'number' && Number.isInteger(v) && v >= 250 && v <= 600),
     },
     defaults: {
       parentId: null, columnSetId: null, name: '', position: 0, deleted: false, hidden: false, background: null,

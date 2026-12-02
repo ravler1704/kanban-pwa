@@ -77,6 +77,29 @@ export function SearchField({ placeholder, value, onChange }) {
   );
 }
 
+/** iOS-like row with − / value / + on the right. */
+export function StepperRow({
+  label, meta, value, min, max, step = 10, onChange, disabled = false,
+}) {
+  return (
+    <li className="fp-row">
+      <div className="fp-pick ff-row ff-stepper-row">
+        <span className="fp-text">
+          <span className="fp-name">{label}</span>
+          {meta && <span className="fp-meta">{meta}</span>}
+        </span>
+        <div className="ff-stepper" role="group" aria-label={label}>
+          <button type="button" className="ff-stepper-btn" disabled={disabled || value <= min}
+            aria-label="Уменьшить" onClick={() => onChange(value - step)}>−</button>
+          <span className="ff-stepper-value" aria-live="polite">{value}</span>
+          <button type="button" className="ff-stepper-btn" disabled={disabled || value >= max}
+            aria-label="Увеличить" onClick={() => onChange(value + step)}>+</button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /** An iOS-like switch: the whole line is the control. */
 export function SwitchRow({ label, meta, on, onChange, strong = false, disabled = false }) {
   return (

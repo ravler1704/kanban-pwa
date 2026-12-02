@@ -93,7 +93,7 @@ export function folderColumnFill(folder, folders, defaultFill = true) {
 }
 
 export const DEFAULT_COLUMN_WIDTH = 280;
-export const COLUMN_WIDTH_MIN = 160;
+export const COLUMN_WIDTH_MIN = 250;
 export const COLUMN_WIDTH_MAX = 600;
 
 /** Fixed column width in px when columnFill is false; null on folder → parent or default. */

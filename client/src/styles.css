@@ -889,7 +889,7 @@ main.board.board-empty,
   flex: 1;
   min-height: 0;
   display: grid;
-  --column-width: minmax(240px, 1fr);
+  --column-width: minmax(250px, 1fr);
   --column-collapsed: 2.75rem;
   grid-template-columns: var(--tracks, repeat(3, var(--column-width)));
   grid-template-rows: minmax(0, 1fr);
@@ -2400,7 +2400,7 @@ a.btn { display: inline-block; text-decoration: none; }
   .cal-header { justify-content: space-between; }
   .cal-title { min-width: 0; flex: 1; }
   /* Fixed-width columns on desktop; on phones fill the row like «на всю ширину». */
-  .board.board-columns-fixed { --column-width: minmax(240px, 1fr); }
+  .board.board-columns-fixed { --column-width: minmax(250px, 1fr); }
   .board {
     gap: 0.75rem;
     padding: 0.25rem 1rem 0.75rem;
@@ -3060,14 +3060,6 @@ a.btn { display: inline-block; text-decoration: none; }
   border-radius: 12px;
   background: var(--bg);
 }
-.board-settings-width {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  padding: 0.65rem 0.8rem;
-}
-.board-settings-width-field { width: 100%; }
-.board-settings-width-meta { padding: 0 0.05rem; line-height: 1.35; white-space: normal; }
 .fp-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
 .fp-row:last-child { border-bottom: none; }
 .fp-pick {
@@ -3138,6 +3130,40 @@ a.btn { display: inline-block; text-decoration: none; }
   transition: transform 0.15s;
 }
 .ff-switch-on .ff-knob { transform: translateX(1.05rem); }
+.ff-stepper-row { cursor: default; }
+.ff-stepper-row:hover { background: none; }
+.ff-stepper {
+  flex: none;
+  display: inline-flex;
+  align-items: stretch;
+  height: 1.9rem;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--border) 55%, var(--card));
+}
+.ff-stepper-btn {
+  width: 2.2rem;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.ff-stepper-btn:disabled { opacity: 0.35; cursor: default; color: var(--muted); }
+.ff-stepper-btn:not(:disabled):active { background: color-mix(in srgb, var(--border) 40%, transparent); }
+.ff-stepper-value {
+  min-width: 2.6rem;
+  padding: 0 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+  border-left: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
 .ff-back {
   align-self: flex-start;
   display: inline-flex;
