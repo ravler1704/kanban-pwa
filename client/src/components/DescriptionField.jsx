@@ -8,7 +8,7 @@ const MARKDOWN_HELP = 'Markdown: **жирный**, *курсив*, ~~зачёр�
   + 'строки «- пункт» и «1. пункт», «> цитата», «# заголовок»';
 
 /** Expanded description; `onCollapse` is called when it loses focus while empty. */
-export default function DescriptionField({ value, onChange, onCollapse, rows = 6 }) {
+export default function DescriptionField({ value, onChange, onCollapse, rows = 6, inTabs = false }) {
   const [preview, setPreview] = useState(false);
   const input = useRef(null);
   // Caret to set once the pasted text is rendered.
@@ -25,12 +25,12 @@ export default function DescriptionField({ value, onChange, onCollapse, rows = 6
     <div className="description-field">
       {preview ? (
         <div className="field description-preview">
-          <span className="field-label">Описание</span>
+          {!inTabs && <span className="field-label">Описание</span>}
           <Markdown text={value} />
         </div>
       ) : (
         <label className="field">
-          <span className="field-label">Описание</span>
+          {!inTabs && <span className="field-label">Описание</span>}
           <textarea
             ref={input}
             value={value}
@@ -43,10 +43,10 @@ export default function DescriptionField({ value, onChange, onCollapse, rows = 6
               setCaret(next.caret);
             }}
             onContextMenu={linkMenu.onContextMenu}
-            onBlur={() => !value && onCollapse()}
+            onBlur={() => !inTabs && !value && onCollapse?.()}
             rows={rows}
             maxLength={10000}
-            autoFocus={!value}
+            autoFocus={!inTabs && !value}
           />
         </label>
       )}

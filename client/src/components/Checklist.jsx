@@ -38,7 +38,7 @@ function ItemField({ value, onSave, onDone }) {
  * The card's subtasks: ticked, added, renamed and removed right away, apart from the card's «Сохранить».
  * `onCollapse` hides the empty section.
  */
-export default function Checklist({ card, readOnly, onCollapse }) {
+export default function Checklist({ card, readOnly, onCollapse, inTabs = false }) {
   const items = card.checklist ?? [];
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(null);
@@ -57,10 +57,12 @@ export default function Checklist({ card, readOnly, onCollapse }) {
 
   return (
     <section className="checklist" aria-label="Подзадачи">
-      <div className="attachments-head">
-        <span className="attachments-title">Подзадачи{items.length > 0 && ` · ${doneCount} из ${items.length}`}</span>
-        {onCollapse && !items.length && <button type="button" className="btn btn-small" onClick={onCollapse}>Убрать</button>}
-      </div>
+      {!inTabs && (
+        <div className="attachments-head">
+          <span className="attachments-title">Подзадачи{items.length > 0 && ` · ${doneCount} из ${items.length}`}</span>
+          {onCollapse && !items.length && <button type="button" className="btn btn-small" onClick={onCollapse}>Убрать</button>}
+        </div>
+      )}
       {items.length > 0 && (
         <div className={`checklist-progress ${doneCount === items.length ? 'checklist-progress-full' : ''}`} aria-hidden="true">
           <span style={{ width: `${(doneCount / items.length) * 100}%` }} />

@@ -36,7 +36,7 @@ function PlayIcon() {
  * Files of the card: image and video thumbnails and a list of the others; `readOnly` only shows them.
  * `pickOnOpen` opens the file chooser right away; `onCollapse` hides the empty section.
  */
-export default function Attachments({ card, readOnly, pickOnOpen, onCollapse }) {
+export default function Attachments({ card, readOnly, pickOnOpen, onCollapse, inTabs = false }) {
   const picker = useRef(null);
   const autoPicked = useRef(false);
   const { online } = useSyncExternalStore(syncStatus.subscribe, syncStatus.get);
@@ -95,24 +95,38 @@ export default function Attachments({ card, readOnly, pickOnOpen, onCollapse }) 
         attach(e.dataTransfer.files);
       }}
     >
-      <div className="attachments-head">
-        <span className="attachments-title">Файлы{files.length > 0 && ` · ${files.length}`}</span>
-        {!readOnly && (
-          <span className="attachments-actions">
-            <label className={`btn btn-small ${canAttach ? '' : 'btn-disabled'}`}>
-              Прикрепить
-              <input ref={picker} type="file" multiple hidden disabled={!canAttach}
-                onChange={(e) => {
-                  attach(e.target.files);
-                  e.target.value = '';
-                }} />
-            </label>
-            {onCollapse && files.length === 0 && uploads.length === 0 && (
-              <button type="button" className="btn btn-small" onClick={onCollapse}>Убрать</button>
-            )}
-          </span>
-        )}
-      </div>
+      {!inTabs && (
+        <div className="attachments-head">
+          <span className="attachments-title">Файлы{files.length > 0 && ` · ${files.length}`}</span>
+          {!readOnly && (
+            <span className="attachments-actions">
+              <label className={`btn btn-small ${canAttach ? '' : 'btn-disabled'}`}>
+                Прикрепить
+                <input ref={picker} type="file" multiple hidden disabled={!canAttach}
+                  onChange={(e) => {
+                    attach(e.target.files);
+                    e.target.value = '';
+                  }} />
+              </label>
+              {onCollapse && files.length === 0 && uploads.length === 0 && (
+                <button type="button" className="btn btn-small" onClick={onCollapse}>Убрать</button>
+              )}
+            </span>
+          )}
+        </div>
+      )}
+      {inTabs && !readOnly && (
+        <div className="attachments-actions attachments-actions-tab">
+          <label className={`btn btn-small ${canAttach ? '' : 'btn-disabled'}`}>
+            Прикрепить
+            <input ref={picker} type="file" multiple hidden disabled={!canAttach}
+              onChange={(e) => {
+                attach(e.target.files);
+                e.target.value = '';
+              }} />
+          </label>
+        </div>
+      )}
       {thumbs.length > 0 && (
         <div className="attachment-thumbs">
           {thumbs.map((f) => (

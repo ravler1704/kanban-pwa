@@ -6,10 +6,8 @@ import { INBOX_ID } from '../db.js';
 import { ICONS } from '../menuIcons.js';
 import { ButtonIcon } from './ArchiveDialog.jsx';
 import { archiveWithUndo } from './UndoToast.jsx';
-import Attachments from './Attachments.jsx';
 import { DoneButton } from './Card.jsx';
 import CardExtraFields from './CardExtraFields.jsx';
-import Checklist from './Checklist.jsx';
 import CardPeople from './CardPeople.jsx';
 import Comments from './Comments.jsx';
 import Markdown from './Markdown.jsx';
@@ -21,7 +19,6 @@ import { cardReminders } from '../reminders.js';
 import { describeDeadline } from '../deadlines.js';
 import { reminderText } from './ReminderField.jsx';
 import TitleField from './TitleField.jsx';
-import CardDependencies from './CardDependencies.jsx';
 import { moveBlockedMessage } from '../dependencies.js';
 
 /** Comments sent right away, apart from the card's «Сохранить», among the notes of what was done with it. */
@@ -64,11 +61,18 @@ function CardView({ card, columnsOfFolder, folders, cardsForDeps, onOpenCard, on
           {cardReminders(card).length > 0
             && ` · напоминания: ${cardReminders(card).map((r) => reminderText(r)).join('; ')}`}
         </p>
-        {card.description && <div className="card-view-desc"><Markdown text={card.description} /></div>}
         <CardPeople folderId={card.folderId} authorId={card.authorId} assigneeId={card.assigneeId} />
-        <Checklist card={card} readOnly />
-        <CardDependencies card={card} cards={cardsForDeps ?? []} readOnly onOpen={onOpenCard} />
-        <Attachments card={card} readOnly />
+        <CardExtraFields
+          description={card.description ?? ''}
+          onDescription={() => {}}
+          reminders={cardReminders(card)}
+          onReminders={() => {}}
+          dueAt={card.dueAt ?? null}
+          card={card}
+          cardsForDeps={cardsForDeps}
+          onOpenCard={onOpenCard}
+          readOnly
+        />
         <CardComments card={card} />
         <div className="actions">
           <span className="spacer" />

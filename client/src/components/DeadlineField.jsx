@@ -69,23 +69,23 @@ function DeadlineDialog({ value, onSave, onRemove, onClose }) {
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** One deadline per card (end of the chosen day). Opens the dialog when added; clearing calls `onCollapse`. */
-export default function DeadlineField({ value, onChange, onCollapse }) {
-  const [open, setOpen] = useState(value == null);
+export default function DeadlineField({ value, onChange, onCollapse, inTabs = false, readOnly = false }) {
+  const [open, setOpen] = useState(!inTabs && value == null);
   const now = new Date();
   const close = () => {
     setOpen(false);
-    if (value == null) onCollapse();
+    if (!inTabs && value == null) onCollapse?.();
   };
   return (
     <div className="field">
-      <span className="field-label">Дедлайн</span>
+      {!inTabs && <span className="field-label">Дедлайн</span>}
       <div className="reminder-input">
-        <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
+        <button type="button" aria-haspopup="dialog" disabled={readOnly} onClick={() => setOpen(true)}
           className={`select reminder-value deadline-value${value != null && value < now.getTime() ? ' reminder-past' : ''}`}>
           {value != null ? describeDeadline(value, now) : 'Выберите дату'}
         </button>
-        {value != null && (
-          <button type="button" className="btn btn-small" onClick={() => { onChange(null); onCollapse(); }}>Убрать</button>
+        {value != null && !readOnly && (
+          <button type="button" className="btn btn-small" onClick={() => { onChange(null); onCollapse?.(); }}>Убрать</button>
         )}
       </div>
       {open && createPortal(
