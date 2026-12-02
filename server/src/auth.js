@@ -72,18 +72,13 @@ function cookieOptions(req) {
   return { httpOnly: true, secure: req.secure, sameSite: 'lax', path: '/' };
 }
 
-function sessionFromToken(token, req) {
+function currentSession(req) {
+  const token = readCookie(req, COOKIE);
   if (!token) return null;
   const session = getSession(hash(token));
   if (!session) return null;
   // Removing an address from the allowed e-mails revokes its sessions immediately.
   if (session.provider === 'dev' ? !devLoginAllowed(req) : !isAllowed(session.email)) return null;
-  return session;
-}
-
-function currentSession(req) {
-  const session = sessionFromToken(readCookie(req, COOKIE), req);
-  if (!session) return null;
   touchUser(session.user_id);
   return session;
 }
@@ -325,22 +320,6 @@ async function verifyEmail(req) {
 
 // --- Sign-in and linking ---
 
-function mintSessionToken(session) {
-  const token = crypto.randomBytes(32).toString('base64url');
-  const now = Date.now();
-  createSession({
-    tokenHash: hash(token),
-    userId: session.user_id,
-    provider: session.provider,
-    email: session.email ?? '',
-    name: session.name ?? null,
-    picture: session.picture ?? null,
-    createdAt: now,
-    expiresAt: session.expires_at ?? Date.now() + SESSION_TTL_MS,
-  });
-  return token;
-}
-
 function startSession(req, res, userId, identity) {
   const token = crypto.randomBytes(32).toString('base64url');
   const now = Date.now();
@@ -358,7 +337,7 @@ function startSession(req, res, userId, identity) {
   };
   createSession(session);
   res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_TTL_MS });
-  res.json({ user: publicUser({ ...session, user_id: userId }), sessionToken: token });
+  res.json({ user: publicUser({ ...session, user_id: userId }) });
 }
 
 function signIn(req, res, identity) {
@@ -718,26 +697,5 @@ export function registerAuthRoutes(app) {
     if (token) deleteSession(hash(token));
     res.clearCookie(COOKIE, cookieOptions(req));
     res.json({ ok: true });
-  });
-
-  /** Token to store on the device for quick switch while the cookie session is active. */
-  app.post('/api/auth/device-token', (req, res) => {
-    if (!authEnabled) return res.status(404).json({ error: 'auth disabled' });
-    const session = currentSession(req);
-    if (!session) return res.status(401).json({ error: 'unauthorized' });
-    res.json({ user: publicUser(session), sessionToken: mintSessionToken(session) });
-  });
-
-  /** Restores a session saved on this device (quick account switch). */
-  app.post('/api/auth/session', (req, res) => {
-    if (!authEnabled) return res.status(404).json({ error: 'auth disabled' });
-    const token = req.body?.token;
-    if (typeof token !== 'string' || token.length > 128) return res.status(400).json({ error: 'invalid token' });
-    const session = sessionFromToken(token, req);
-    if (!session) return res.status(401).json({ error: 'unauthorized' });
-    touchUser(session.user_id);
-    const maxAge = Math.max(0, session.expires_at - Date.now());
-    res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge });
-    res.json({ user: publicUser(session), sessionToken: token });
   });
 }
