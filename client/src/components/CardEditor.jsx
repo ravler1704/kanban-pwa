@@ -9,7 +9,6 @@ import { archiveWithUndo } from './UndoToast.jsx';
 import { DoneButton } from './Card.jsx';
 import CardExtraFields from './CardExtraFields.jsx';
 import CardPeople from './CardPeople.jsx';
-import Comments from './Comments.jsx';
 import DescriptionField from './DescriptionField.jsx';
 import Markdown from './Markdown.jsx';
 import Modal from './Modal.jsx';
@@ -19,11 +18,6 @@ import { folderPathName } from '../folders.js';
 import { cardReminders } from '../reminders.js';
 import TitleField from './TitleField.jsx';
 import { moveBlockedMessage } from '../dependencies.js';
-
-/** Comments sent right away, apart from the card's «Сохранить», among the notes of what was done with it. */
-function CardComments({ card }) {
-  return <Comments card={card} title="Комментарии" className="chat-embedded" />;
-}
 
 /** The cover colour: «none» and the palette. */
 function ColorField({ value, onChange }) {
@@ -75,7 +69,6 @@ function CardView({ card, columnsOfFolder, folders, cardsForDeps, onOpenCard, on
             </>
           )}
         />
-        <CardComments card={card} />
         <div className="actions">
           <span className="spacer" />
           <button type="button" className="btn" onClick={onClose}>Закрыть</button>
@@ -206,7 +199,7 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
             </div>
           )}
         />
-        <div className="actions">
+        <div className="actions card-modal-actions">
           <button type="button" className="btn btn-labeled" onClick={remove}>
             <ButtonIcon path={ICONS.archive} />Архивировать
           </button>
@@ -215,7 +208,6 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
           <button type="submit" className="btn btn-primary">Сохранить</button>
         </div>
       </form>
-      <CardComments card={card} />
     </Modal>
   );
 }

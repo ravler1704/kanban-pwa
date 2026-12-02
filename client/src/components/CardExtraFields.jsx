@@ -7,6 +7,7 @@ import { CARD_TAB_ICONS } from '../menuIcons.js';
 import Attachments from './Attachments.jsx';
 import CardDependencies from './CardDependencies.jsx';
 import Checklist from './Checklist.jsx';
+import Comments, { HistoryToggle } from './Comments.jsx';
 import DeadlineField from './DeadlineField.jsx';
 import ReminderField from './ReminderField.jsx';
 
@@ -47,6 +48,13 @@ function tabSummary(id, { title, reminders, dueAt, card, uploading }) {
       if (n) return `${n} шт.`;
       return uploading ? 'Загрузка…' : 'Нет';
     }
+    case 'comments': {
+      const n = card?.comments?.count ?? 0;
+      const unread = card?.comments?.unread ?? 0;
+      if (!n) return 'Нет';
+      if (unread) return `${n} · ${unread} нов.`;
+      return `${n} шт.`;
+    }
     default:
       return '';
   }
@@ -77,6 +85,7 @@ export default function CardExtraFields({
         { id: 'checklist', label: 'Подзадачи', icon: CARD_TAB_ICONS.checklist },
         { id: 'dependencies', label: 'Зависимости', icon: CARD_TAB_ICONS.dependencies },
         { id: 'files', label: 'Файлы', icon: CARD_TAB_ICONS.files },
+        { id: 'comments', label: 'Комментарии', icon: CARD_TAB_ICONS.comments },
       );
     }
     return base;
@@ -125,7 +134,7 @@ export default function CardExtraFields({
         })}
       </div>
       <div className="card-tab-panel filter-screen" role="tabpanel">
-        <div className="card-tab-screen">
+        <div className={`card-tab-screen${tab === 'comments' ? ' card-tab-screen--comments' : ''}`}>
         {tab === 'main' && <div className="card-main-panel">{main}</div>}
         {tab === 'reminders' && (
           readOnly && !reminders.length
@@ -146,6 +155,16 @@ export default function CardExtraFields({
         {tab === 'files' && card && (panelEmpty('files') ?? (
           <Attachments card={card} readOnly={readOnly} inTabs />
         ))}
+        {tab === 'comments' && card && (
+          <>
+            <div className="comments-tab-toolbar"><HistoryToggle /></div>
+            {readOnly && !card.comments?.count ? (
+              <p className="muted card-tab-empty">Комментариев пока нет.</p>
+            ) : (
+              <Comments card={card} className="chat-embedded card-comments-tab" onOpenCard={onOpenCard} />
+            )}
+          </>
+        )}
         </div>
       </div>
     </div>
