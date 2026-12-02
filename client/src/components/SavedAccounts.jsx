@@ -18,7 +18,7 @@ export default function SavedAccounts({ excludeCurrent = false, onSwitch, onErro
       onError?.('Сессия устарела — войдите через Google, Яндекс или почту.');
       return;
     }
-    onError?.(null);
+    if (onError) onError(null);
     try {
       if (await switchAccount(account.id)) onSwitch?.();
     } catch (err) {

@@ -21,12 +21,18 @@ const readAccounts = () => {
   }
 };
 
+const accountListeners = new Set();
+// useSyncExternalStore needs a stable reference between updates.
+let accountsSnapshot = readAccounts();
+
 const writeAccounts = (list) => {
+  const same = list.length === accountsSnapshot.length
+    && list.every((row, i) => JSON.stringify(row) === JSON.stringify(accountsSnapshot[i]));
+  if (same) return;
+  accountsSnapshot = list;
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
   for (const l of accountListeners) l();
 };
-
-const accountListeners = new Set();
 
 /** Accounts that have signed in on this device; includes a session token when still valid. */
 export const savedAccounts = {
@@ -34,7 +40,7 @@ export const savedAccounts = {
     accountListeners.add(listener);
     return () => accountListeners.delete(listener);
   },
-  get: () => readAccounts(),
+  get: () => accountsSnapshot,
 };
 
 function rememberAccount(user, token) {
