@@ -168,7 +168,7 @@ function CardForm({ card, columnsOfFolder, folders, inbox, cardsForDeps, onOpenC
           main={(
             <div className="card-main-fields">
               <TitleField value={title} onChange={setTitle} />
-              <DescriptionField value={description} onChange={setDescription} inTabs rows={6} />
+              <DescriptionField value={description} onChange={setDescription} inTabs />
               {folderId !== INBOX_ID && (
                 <label className="field">
                   <span className="field-label">Статус</span>

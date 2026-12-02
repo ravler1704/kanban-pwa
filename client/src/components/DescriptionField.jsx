@@ -7,13 +7,32 @@ import Markdown from './Markdown.jsx';
 const MARKDOWN_HELP = 'Markdown: **жирный**, *курсив*, ~~зачёркнутый~~, `код`, [текст](адрес), '
   + 'строки «- пункт» и «1. пункт», «> цитата», «# заголовок»';
 
-/** Expanded description; `onCollapse` is called when it loses focus while empty. */
-export default function DescriptionField({ value, onChange, onCollapse, rows = 6, inTabs = false }) {
+/** Description grows with content; `onCollapse` is called when it loses focus while empty. */
+export default function DescriptionField({ value, onChange, onCollapse, rows = 1, inTabs = false }) {
   const [preview, setPreview] = useState(false);
   const input = useRef(null);
   // Caret to set once the pasted text is rendered.
   const [caret, setCaret] = useState(null);
   const linkMenu = useLinkMenu();
+
+  useLayoutEffect(() => {
+    if (preview) return;
+    const el = input.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    fit();
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value, preview]);
 
   useLayoutEffect(() => {
     if (caret == null || !input.current) return;
@@ -33,6 +52,7 @@ export default function DescriptionField({ value, onChange, onCollapse, rows = 6
           <span className="field-label">Описание</span>
           <textarea
             ref={input}
+            className="description-input"
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onPaste={(e) => {

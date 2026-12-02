@@ -1635,7 +1635,6 @@ a.link { color: var(--accent); overflow-wrap: anywhere; }
   background: var(--bg);
 }
 .card-tab-screen .field { margin: 0; }
-.card-tab-screen .field textarea { min-height: 7rem; }
 .card-main-panel, .card-main-fields { display: flex; flex-direction: column; gap: 0.8rem; }
 .card-view-meta { margin: 0 0 0.25rem; }
 .card-tab-empty { margin: 0; font-size: 0.9rem; line-height: 1.45; }
@@ -1887,7 +1886,9 @@ a.btn { display: inline-block; text-decoration: none; }
 .field input, .field .select { height: 2.9rem; }
 .field .select { width: 100%; }
 .field textarea { min-height: 2.9rem; }
-.field .title-input { height: 2.9rem; resize: none; overflow: hidden; white-space: pre-wrap; }
+.field .title-input,
+.field .description-input { resize: none; overflow: hidden; white-space: pre-wrap; }
+.field .title-input { height: 2.9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; justify-content: flex-end; }
 
 /* «Выгрузить»: the format and what goes into the file. */

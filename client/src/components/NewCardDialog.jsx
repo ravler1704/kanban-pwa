@@ -72,7 +72,7 @@ export default function NewCardDialog({
           main={(
             <div className="card-main-fields">
               <TitleField value={title} onChange={setTitle} />
-              <DescriptionField value={description} onChange={setDescription} inTabs rows={4} />
+              <DescriptionField value={description} onChange={setDescription} inTabs />
               <FolderSelect folders={folders} value={folderId} onChange={setFolderId} />
               <label className="field">
                 <span className="field-label">Колонка</span>
