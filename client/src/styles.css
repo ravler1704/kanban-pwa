@@ -1606,7 +1606,6 @@ a.link { color: var(--accent); overflow-wrap: anywhere; }
   cursor: default;
   box-sizing: border-box;
 }
-.card-section-on .card-section-value .card-tab-swatch { outline: 2px solid var(--accent); outline-offset: 1px; }
 .card-section-summary {
   flex: 1;
   min-width: 0;
